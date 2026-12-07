@@ -1,130 +1,31 @@
 #EXTM3U
 
-#EXTINF:-1 tvg-name="HANOI1TV",HANOI1TV
-https://livebytatm.vtvprime.vn/live/data8/HANOI1TV/Live_DASHDRM/HANOI1TV.mpd
-
-#EXTINF:-1 tvg-name="VTV5",VTV5
-https://livesct.vtvprime.vn/Live_DASHDRM1/VTV5_HD/manifest.mpd
-
-#EXTINF:-1 tvg-name="VTV6",VTV6
-https://livevliatmcdw.seenow.vn/live/data8/VTV6/Live_DASHDRM/VTV6.mpd
-
 #EXTINF:-1 tvg-name="VTV1",VTV1
 https://livesct.vtvprime.vn/Live_DASHDRM1/VTV1_HD/manifest.mpd
 
 #EXTINF:-1 tvg-name="VTV2",VTV2
-https://livesct.vtvprime.vn/Live_DASHDRM1/VTV2_HD/manifest.mpd
+https://vtvgolive-vtv02.vtvdigital.vn/3ACs6P61L9h5XPcENEXVxA/1796712392/hls/vtv/live/vtv2__vtv720p-h264/index.m3u8
 
 #EXTINF:-1 tvg-name="VTV3",VTV3
-https://livevliatmcdw.seenow.vn/live/data8/VTV3_HD/Live_DASHDRM/VTV3_HD.mpd
+https://vtvgolive-vtv02.vtvdigital.vn/mh_Dopu-KNkOUxtUO48SNQ/1796714133/hls/vtv/live/vtv3__vtv720p-h264/index.m3u8
 
 #EXTINF:-1 tvg-name="VTV4",VTV4
-https://livesct.vtvprime.vn/Live_DASHDRM1/VTV4_HD/manifest.mpd
+https://vtvgolive-vtv02.vtvdigital.vn/vmkrTRslNr0pMiMK9XApNg/1796714293/hls/vtv/live/vtv4__vtv720p-h264/index.m3u8
 
-#EXTINF:-1 tvg-name="ON Phim Việt",ON Phim Việt
-https://livevlisctcdnw.seenow.vn/Live_DASHDRM1/PHIM_VIET/manifest.mpd
+#EXTINF:-1 tvg-name="Vietnamtoday",Vietnamtoday
+https://vietnamtoday.vtvdigital.vn/db16YwhNxE-9pe-BmZFEYw/1796671214/stream/Records/720p/playlist-pre_720p.m3u8
 
-#EXTINF:-1 tvg-name="ON Sports 50fps",ON Sports 50fps
-https://livevlisctcdnw.seenow.vn/Live_DASHDRM1/THETHAO_HD/manifest.mpd
+#EXTINF:-1 tvg-name="VTV5",VTV5
+https://vtvgolive-vtv02.vtvdigital.vn/Al1a_D8kqX7Zyt0cFq_5wg/1796714462/hls/vtv/live/vtv5__vtv720p-h264/index.m3u8
 
-#EXTINF:-1 tvg-name="ON Trending",ON Trending
-https://livevlisctcdnw.seenow.vn/Live_DASHDRM1/YEAH1_TV/manifest.mpd
+#EXTINF:-1 tvg-name="VTV6",VTV6
+https://vtvgolive-ssaimh.vtvdigital.vn/k_hzDVz7ttA0vWOSzQjXNg/1796678600/manifest/vtv6tt/playlist_720p.m3u8
 
-#EXTINF:-1 tvg-name="ON Info TV",ON Info TV
-https://livevlisctcdnw.seenow.vn/Live_DASHDRM1/INFO_TV/manifest.mpd
-
-#EXTINF:-1 tvg-name="ON Echannel",ON Echannel
-https://livevlisctcdnw.seenow.vn/Live_DASHDRM1/E_CHANNEL/manifest.mpd
+#EXTINF:-1 tvg-name="VTV7",VTV7
+https://vtvgolive-vtv02.vtvdigital.vn/emyOq8W9Z_GEQfM14FTf5g/1796714707/hls/vtv/live/vtv7__vtv720p-h264/index.m3u8
 
 #EXTINF:-1 tvg-name="VTV8",VTV8
 https://livesct.vtvprime.vn/Live_DASHDRM1/VTV8_HD/manifest.mpd
-
-#EXTINF:-1 tvg-name="ON Sports News 50fps",ON Sports News 50fps
-https://livevlisctcdnw.seenow.vn/Live_DASHDRM1/THETHAO_TINTUC_HD/manifest.mpd
-
-#EXTINF:-1 tvg-name="ON Vie Giải Trí",ON Vie Giải Trí
-https://livevlisctcdnw.seenow.vn/Live_DASHDRM1/GIAITRI_TV_HD/manifest.mpd
-
-#EXTINF:-1 tvg-name="ON Style TV",ON Style TV
-https://livevlisctcdnw.seenow.vn/Live_DASHDRM1/STYLE_TV_HD/manifest.mpd
-
-#EXTINF:-1 tvg-name="ON Vie Dramas",ON Vie Dramas
-https://livevlisctcdnw.seenow.vn/Live_DASHDRM1/D_DRAMAS_HD/manifest.mpd
-
-#EXTINF:-1 tvg-name="ON O2TV",ON O2TV
-https://livevlisctcdnw.seenow.vn/Live_DASHDRM1/O2_TV/manifest.mpd
-
-#EXTINF:-1 tvg-name="ON Music",ON Music
-https://livevlisctcdnw.seenow.vn/Live_DASHDRM1/M_CHANNEL/manifest.mpd
-
-#EXTINF:-1 tvg-name="Vietnam Today",Vietnam Today
-https://livesct.vtvprime.vn/Live_DASHDRM1/VIETNAMTODAY/manifest.mpd
-
-#EXTINF:-1 tvg-name="ON Sports+ 50fps",ON Sports+ 50fps
-https://livevlisctcdnw.seenow.vn/Live_DASHDRM1/HAY_TV/manifest.mpd
-
-#EXTINF:-1 tvg-name="ON Life",ON Life
-https://livevlisctcdnw.seenow.vn/Live_DASHDRM1/LIFE_TV/manifest.mpd
-
-#EXTINF:-1 tvg-name="ON VFamily",ON VFamily
-https://livevlisctcdnw.seenow.vn/Live_DASHDRM1/VFAMILY/manifest.mpd
-
-#EXTINF:-1 tvg-name="ON Cine",ON Cine
-https://livevlisctcdnw.seenow.vn/Live_DASHDRM1/FILM_TV/manifest.mpd
-
-#EXTINF:-1 tvg-name="ON Golf 50fps",ON Golf 50fps
-https://livevlisctcdnw.seenow.vn/Live_DASHDRM1/THETHAO_GOLF_HD/manifest.mpd
-
-#EXTINF:-1 tvg-name="Hollywood Classics",Hollywood Classics
-https://livevlisctcdnw.seenow.vn/Live_DASHDRM1/HC/manifest.mpd
-
-#EXTINF:-1 tvg-name="ON Movies",ON Movies
-https://livevlisctcdnw.seenow.vn/Live_DASHDRM1/VAN_HOA/manifest.mpd
-
-#EXTINF:-1 tvg-name="ON Bibi",ON Bibi
-https://livevlisctcdnw.seenow.vn/Live_DASHDRM1/BIBI/manifest.mpd
-
-#EXTINF:-1 tvg-name="ON Homeshopping",ON Homeshopping
-https://livevlisctcdnw.seenow.vn/Live_DASHDRM1/VTVCAB13/manifest.mpd
-
-#EXTINF:-1 tvg-name="Box Movie 1 HD",Box Movie 1 HD
-https://livevlisctcdnw.seenow.vn/Live_DASHDRM1/BM1/manifest.mpd
-
-#EXTINF:-1 tvg-name="ON Kids",ON Kids
-https://livevlisctcdnw.seenow.vn/Live_DASHDRM1/BIBI_PLUS_clear/manifest.mpd
-
-#EXTINF:-1 tvg-name="Box Hits",Box Hits
-https://livevlisctcdnw.seenow.vn/Live_DASHDRM1/BOXHIT/manifest.mpd
-
-#EXTINF:-1 tvg-name="SCTV9 Phim Châu Á",SCTV9 Phim Châu Á
-https://livesctvng.vtvprime.vn/mean/SCTV9/manifest.mpd
-
-#EXTINF:-1 tvg-name="HTVC Thuần Việt",HTVC Thuần Việt
-https://livebytsct.vtvprime.vn/mean/HTVC_THUAN_VIET_HD/manifest.mpd
-
-#EXTINF:-1 tvg-name="KBS World",KBS World
-https://livebytsct.vtvprime.vn/mean/KBS/manifest.mpd
-
-#EXTINF:-1 tvg-name="HBO",HBO
-https://livemsk.vtvprime.vn/live_dzones/hbo.smil/manifest.mpd
-
-#EXTINF:-1 tvg-name="CINEMAX",CINEMAX
-https://livemsk.vtvprime.vn/live_dzones/max.smil/manifest.mpd
-
-#EXTINF:-1 tvg-name="CINEMAWORLD",CINEMAWORLD
-https://livemsk.vtvprime.vn/live_dzones/cinemaworld.smil/manifest.mpd
-
-#EXTINF:-1 tvg-name="VTV5 Tây Nam Bộ",VTV5 Tây Nam Bộ
-https://livesct.vtvprime.vn/Live_DASHDRM1/VTV5_TNB/manifest.mpd
-
-#EXTINF:-1 tvg-name="VTV5 Tây Nguyên",VTV5 Tây Nguyên
-https://livesct.vtvprime.vn/Live_DASHDRM1/VTV5_TN/manifest.mpd
-
-#EXTINF:-1 tvg-name="Woman HD",Woman HD
-https://livevlisctcdnw.seenow.vn/Live_DASHDRM1/WO/manifest.mpd
-
-#EXTINF:-1 tvg-name="Music Box HD",Music Box HD
-https://livevlisctcdnw.seenow.vn/Live_DASHDRM1/MUSICBOX/manifest.mpd
 
 #EXTINF:-1 tvg-name="ANTV",ANTV
 https://livevlisctcdnw.seenow.vn/Live_DASHDRM1/ANNINHTV/manifest.mpd
@@ -132,71 +33,3 @@ https://livevlisctcdnw.seenow.vn/Live_DASHDRM1/ANNINHTV/manifest.mpd
 #EXTINF:-1 tvg-name="QPVN",QPVN
 https://livevlisctcdnw.seenow.vn/Live_DASHDRM1/QPTV/manifest.mpd
 
-#EXTINF:-1 tvg-name="Da Vinci",Da Vinci
-https://livebytsct.vtvprime.vn/mean/DAVINCY/manifest.mpd
-
-#EXTINF:-1 tvg-name="Outdoor Channel",Outdoor Channel
-https://livebytsct.vtvprime.vn/mean/OUTDOORCHANNEL/manifest.mpd
-
-#EXTINF:-1 tvg-name="NHK World",NHK World
-https://livebytsct.vtvprime.vn/mean/NHKWORLD/manifest.mpd
-
-#EXTINF:-1 tvg-name="France 24",France 24
-https://livebytsct.vtvprime.vn/mean/FRANCE24/manifest.mpd
-
-#EXTINF:-1 tvg-name="TV5Monde",TV5Monde
-https://livebytsct.vtvprime.vn/mean/5V5/manifest.mpd
-
-#EXTINF:-1 tvg-name="WARNER TV",WARNER TV
-https://livemsk.vtvprime.vn/live_dzones/wtv.smil/manifest.mpd
-
-#EXTINF:-1 tvg-name="CARTOONITO",CARTOONITO
-https://livemsk.vtvprime.vn/live_dzones/boomerang.smil/manifest.mpd
-
-#EXTINF:-1 tvg-name="AXN",AXN
-https://livemsk.vtvprime.vn/live_dzones/axn.smil/manifest.mpd
-
-#EXTINF:-1 tvg-name="FASHION TV",FASHION TV
-https://livemsk.vtvprime.vn/live_dzones/ftv.smil/manifest.mpd
-
-#EXTINF:-1 tvg-name="CARTOON NETWORK",CARTOON NETWORK
-https://livemsk.vtvprime.vn/live_dzones/cn.smil/manifest.mpd
-
-#EXTINF:-1 tvg-name="ANIMAL PLANET",ANIMAL PLANET
-https://livemsk.vtvprime.vn/live_dzones/ap.smil/manifest.mpd
-
-#EXTINF:-1 tvg-name="BLOOMBERG",BLOOMBERG
-https://livemsk.vtvprime.vn/live_dzones/bloomberg.smil/manifest.mpd
-
-#EXTINF:-1 tvg-name="DISCOVERY CHANNEL",DISCOVERY CHANNEL
-https://livemsk.vtvprime.vn/live_dzones/dsc.smil/manifest.mpd
-
-#EXTINF:-1 tvg-name="TRAVEL & LIVING",TRAVEL & LIVING
-https://livemsk.vtvprime.vn/live_dzones/tlc.smil/manifest.mpd
-
-#EXTINF:-1 tvg-name="CNN INTERNATIONAL",CNN INTERNATIONAL
-https://livemsk.vtvprime.vn/live_dzones/cnn.smil/manifest.mpd
-
-#EXTINF:-1 tvg-name="BBC EARTH",BBC EARTH
-https://livemsk.vtvprime.vn/live_dzones/bbcearth.smil/manifest.mpd
-
-#EXTINF:-1 tvg-name="BBC LIFESTYLE",BBC LIFESTYLE
-https://livemsk.vtvprime.vn/live_dzones/bbclifestyle.smil/manifest.mpd
-
-#EXTINF:-1 tvg-name="CBEEBIES",CBEEBIES
-https://livemsk.vtvprime.vn/live_dzones/cbb.smil/manifest.mpd
-
-#EXTINF:-1 tvg-name="DISCOVERY ASIA",DISCOVERY ASIA
-https://livemsk.vtvprime.vn/live_dzones/dscasia.smil/manifest.mpd
-
-#EXTINF:-1 tvg-name="BBC WORLD NEWS",BBC WORLD NEWS
-https://livemsk.vtvprime.vn/live_dzones/bbcworldnews.smil/manifest.mpd
-
-#EXTINF:-1 tvg-name="ABC-AUSTRALIA",ABC-AUSTRALIA
-https://livemsk.vtvprime.vn/live_dzones/aplus.smil/manifest.mpd
-
-#EXTINF:-1 tvg-name="DMAX",DMAX
-https://livemsk.vtvprime.vn/live_dzones/dmax.smil/manifest.mpd
-
-#EXTINF:-1 tvg-name="DREAMWORK",DREAMWORK
-https://livemsk.vtvprime.vn/live_dzones/dreamwork.smil/manifest.mpd
