@@ -12,4 +12,5 @@
     <string name="updating">Đang tải danh sách kênh mới...</string>
     <string name="updated_success">Đã cập nhật danh sách kênh!</string>
     <string name="channel_not_found">Không tìm thấy số kênh này</string>
+    <string name="btn_reload">Tải lại danh sách kênh</string>
 </resources>
