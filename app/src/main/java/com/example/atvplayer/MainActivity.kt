@@ -66,6 +66,7 @@ class MainActivity : AppCompatActivity() {
         initPlayer()
         loadFavorites()
         fetchChannelsFromRemote(DEFAULT_M3U_URL)
+        checkForApkUpdate()
     }
 
     private fun initViews() {
@@ -441,7 +442,93 @@ class MainActivity : AppCompatActivity() {
         config.setLocale(locale)
         resources.updateConfiguration(config, resources.displayMetrics)
     }
+private fun checkForApkUpdate() {
+    val repoApiUrl = "https://api.github.com/repos/nguyencaocuong78-web/ATV-IPTV-Player/releases/latest"
+    val currentVersion = packageManager.getPackageInfo(packageName, 0).versionName ?: "1.0"
 
+    lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+        try {
+            val client = okhttp3.OkHttpClient()
+            val request = okhttp3.Request.Builder().url(repoApiUrl).build()
+            val response = client.newCall(request).execute()
+            val body = response.body?.string() ?: return@launch
+
+            val json = org.json.JSONObject(body)
+            val latestTag = json.optString("tag_name", "").removePrefix("v").trim()
+            val cleanCurrent = currentVersion.removePrefix("v").trim()
+
+            val assets = json.optJSONArray("assets")
+            var apkDownloadUrl = ""
+            if (assets != null) {
+                for (i in 0 until assets.length()) {
+                    val asset = assets.getJSONObject(i)
+                    val downloadUrl = asset.optString("browser_download_url", "")
+                    if (downloadUrl.endsWith(".apk", ignoreCase = true)) {
+                        apkDownloadUrl = downloadUrl
+                        break
+                    }
+                }
+            }
+
+            if (latestTag.isNotEmpty() && latestTag != cleanCurrent && apkDownloadUrl.isNotEmpty()) {
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                    AlertDialog.Builder(this@MainActivity)
+                        .setTitle("Có bản cập nhật mới ($latestTag)")
+                        .setMessage("Phiên bản hiện tại: $currentVersion\nBạn có muốn tải và cài đặt bản mới không?")
+                        .setPositiveButton("Cập nhật ngay") { _, _ ->
+                            downloadAndInstallApk(apkDownloadUrl, "ATV-IPTV-Player-$latestTag.apk")
+                        }
+                        .setNegativeButton("Để sau", null)
+                        .show()
+                }
+            }
+        } catch (_: Exception) {
+            // Bỏ qua nếu không có mạng hoặc chưa tạo Release trên GitHub
+        }
+    }
+}
+
+private fun downloadAndInstallApk(apkUrl: String, fileName: String) {
+    Toast.makeText(this, "Đang tải file APK về thư mục Download...", Toast.LENGTH_LONG).show()
+    try {
+        val request = android.app.DownloadManager.Request(android.net.Uri.parse(apkUrl))
+            .setTitle(fileName)
+            .setDescription("Đang tải bản cập nhật ứng dụng")
+            .setNotificationVisibility(android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+            .setDestinationInExternalPublicDir(android.os.Environment.DIRECTORY_DOWNLOADS, fileName)
+            .setAllowedOverMetered(true)
+            .setAllowedOverRoaming(true)
+
+        val downloadManager = getSystemService(Context.DOWNLOAD_SERVICE) as android.app.DownloadManager
+        val downloadId = downloadManager.enqueue(request)
+
+        val receiver = object : android.content.BroadcastReceiver() {
+            override fun onReceive(context: Context?, intent: android.content.Intent?) {
+                val id = intent?.getLongExtra(android.app.DownloadManager.EXTRA_DOWNLOAD_ID, -1L)
+                if (id == downloadId) {
+                    unregisterReceiver(this)
+                    val apkUri = downloadManager.getUriForDownloadedFile(downloadId)
+                    if (apkUri != null) {
+                        val installIntent = android.content.Intent(android.content.Intent.ACTION_VIEW).apply {
+                            setDataAndType(apkUri, "application/vnd.android.package-archive")
+                            addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                        }
+                        startActivity(installIntent)
+                    }
+                }
+            }
+        }
+
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            registerReceiver(receiver, android.content.IntentFilter(android.app.DownloadManager.ACTION_DOWNLOAD_COMPLETE), Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            registerReceiver(receiver, android.content.IntentFilter(android.app.DownloadManager.ACTION_DOWNLOAD_COMPLETE))
+        }
+    } catch (e: Exception) {
+        Toast.makeText(this, "Lỗi tải APK: ${e.message}", Toast.LENGTH_LONG).show()
+    }
+}
     override fun onStop() {
         super.onStop()
         player.pause()
