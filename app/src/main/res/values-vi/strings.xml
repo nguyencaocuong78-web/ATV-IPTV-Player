@@ -1,0 +1,15 @@
+<resources>
+    <string name="app_name">Truyền Hình ATV</string>
+    <string name="cat_all">Tất cả</string>
+    <string name="cat_fav">Yêu thích</string>
+    <string name="menu_subtitle">Phụ đề: Tắt</string>
+    <string name="menu_epg">Lịch chiếu</string>
+    <string name="menu_favorite">Yêu thích</string>
+    <string name="menu_options">Tùy chọn (Cập nhật M3U / Ngôn ngữ)</string>
+    <string name="enter_m3u_url">Nhập link danh sách M3U từ xa</string>
+    <string name="btn_update">Cập nhật kênh</string>
+    <string name="btn_lang">Đổi ngôn ngữ (Anh / Việt)</string>
+    <string name="updating">Đang tải danh sách kênh mới...</string>
+    <string name="updated_success">Đã cập nhật danh sách kênh!</string>
+    <string name="channel_not_found">Không tìm thấy số kênh này</string>
+</resources>
