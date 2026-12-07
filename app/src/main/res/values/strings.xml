@@ -12,4 +12,5 @@
     <string name="updating">Updating channel list...</string>
     <string name="updated_success">Channel list updated!</string>
     <string name="channel_not_found">Channel number not found</string>
+    <string name="btn_reload">Reload Channel List</string>
 </resources>
