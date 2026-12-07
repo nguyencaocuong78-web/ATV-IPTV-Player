@@ -35,7 +35,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var adapter: ChannelAdapter
 
     // Link M3U mặc định (Bạn có thể thay bằng link raw GitHub của riêng bạn)
-    private val DEFAULT_M3U_URL = "https://iptv-org.github.io/iptv/countries/vn.m3u"
+    private val DEFAULT_M3U_URL = "https://raw.githubusercontent.com/nguyencaocuong78-web/ATV-IPTV-Player/refs/heads/main/channels.m3u"
 
     private var allChannels = listOf<Channel>()
     private var displayedChannels = listOf<Channel>()
