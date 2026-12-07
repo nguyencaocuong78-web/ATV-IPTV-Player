@@ -39,7 +39,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tvStreamQuality: TextView
     private lateinit var adapter: ChannelAdapter
 
-    private val DEFAULT_M3U_URL = "https://raw.githubusercontent.com/YOUR_USER/YOUR_REPO/main/channels.m3u"
+    private val DEFAULT_M3U_URL = "https://raw.githubusercontent.com/nguyencaocuong78-web/ATV-IPTV-Player/refs/heads/main/channels.m3u"
 
     private var allChannels = listOf<Channel>()
     private var displayedChannels = listOf<Channel>()
