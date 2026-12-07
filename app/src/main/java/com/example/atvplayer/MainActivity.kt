@@ -143,13 +143,15 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun playChannel(channel: Channel) {
+    try {
         currentChannelIndex = allChannels.indexOfFirst { it.number == channel.number }.coerceAtLeast(0)
         val mediaItem = MediaItem.fromUri(channel.url)
+        player.stop()
+        player.clearMediaItems()
         player.setMediaItem(mediaItem)
         player.prepare()
         player.playWhenReady = true
 
-        // Cập nhật thanh thông tin kênh bên dưới
         findViewById<TextView>(R.id.tvCurrentNumber).text = String.format("%02d", channel.number)
         findViewById<TextView>(R.id.tvCurrentName).text = channel.name
         findViewById<TextView>(R.id.tvCurrentGroup).text = channel.group
@@ -158,7 +160,10 @@ class MainActivity : AppCompatActivity() {
             error(R.drawable.app_logo)
         }
         updateFavoriteButtonText(channel)
+    } catch (e: Exception) {
+        Toast.makeText(this, "Không phát được kênh: ${e.message}", Toast.LENGTH_SHORT).show()
     }
+}
 
     private fun hideAllMenus() {
         leftDrawer.visibility = View.GONE
