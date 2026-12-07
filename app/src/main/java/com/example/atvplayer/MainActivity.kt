@@ -14,13 +14,17 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
-import androidx.media3.common.TrackSelectionOverride
+import androidx.media3.common.Player
+import androidx.media3.common.Tracks
+import androidx.media3.common.VideoSize
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import coil.load
 import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
 
 class MainActivity : AppCompatActivity() {
@@ -32,20 +36,26 @@ class MainActivity : AppCompatActivity() {
     private lateinit var rvChannels: RecyclerView
     private lateinit var groupContainer: LinearLayout
     private lateinit var tvNumberInput: TextView
+    private lateinit var tvStreamQuality: TextView
     private lateinit var adapter: ChannelAdapter
 
-    // Link M3U mặc định (Bạn có thể thay bằng link raw GitHub của riêng bạn)
-    private val DEFAULT_M3U_URL = "https://raw.githubusercontent.com/nguyencaocuong78-web/ATV-IPTV-Player/refs/heads/main/channels.m3u"
+    private val DEFAULT_M3U_URL = "https://raw.githubusercontent.com/YOUR_USER/YOUR_REPO/main/channels.m3u"
 
     private var allChannels = listOf<Channel>()
     private var displayedChannels = listOf<Channel>()
+    private var tabKeys = mutableListOf<String>()
+    private var currentTabIndex = 0
     private var currentChannelIndex = 0
-    private var currentGroup = "ALL"
+    private var activeChannel: Channel? = null
 
     private val favoriteUrls = mutableSetOf<String>()
     private val numberBuffer = StringBuilder()
     private val numberHandler = Handler(Looper.getMainLooper())
     private var subtitleEnabled = false
+
+    private var currentResolutionText = ""
+    private var currentBitrateText = ""
+    private var currentSignalBars = 3
 
     override fun onCreate(savedInstanceState: Bundle?) {
         applySavedLocale()
@@ -55,18 +65,19 @@ class MainActivity : AppCompatActivity() {
         initViews()
         initPlayer()
         loadFavorites()
-        fetchChannelsFromRemote(getSavedM3uUrl())
+        fetchChannelsFromRemote(DEFAULT_M3U_URL)
     }
 
     private fun initViews() {
         playerView = findViewById(R.id.playerView)
-        playerView.useController = false // Tắt controller mặc định để dùng D-Pad tùy chỉnh
+        playerView.useController = false
 
         leftDrawer = findViewById(R.id.leftChannelDrawer)
         bottomOverlay = findViewById(R.id.bottomControlOverlay)
         rvChannels = findViewById(R.id.rvChannels)
         groupContainer = findViewById(R.id.groupContainer)
         tvNumberInput = findViewById(R.id.tvNumberInput)
+        tvStreamQuality = findViewById(R.id.tvStreamQuality)
 
         rvChannels.layoutManager = LinearLayoutManager(this)
         adapter = ChannelAdapter(emptyList()) { channel ->
@@ -75,10 +86,11 @@ class MainActivity : AppCompatActivity() {
         }
         rvChannels.adapter = adapter
 
-        // Các nút ở menu dưới (Mở khi bấm mũi tên Trái)
         findViewById<Button>(R.id.btnSubtitle).setOnClickListener { toggleSubtitle() }
         findViewById<Button>(R.id.btnEpg).setOnClickListener {
-            Toast.makeText(this, "EPG: Đang phát trực tiếp", Toast.LENGTH_SHORT).show()
+            val ch = activeChannel
+            val msg = if (ch != null) "EPG: ${ch.name} (${ch.group})" else "EPG: Đang chờ chọn kênh"
+            Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
         }
         findViewById<Button>(R.id.btnFavorite).setOnClickListener { toggleCurrentFavorite() }
         findViewById<Button>(R.id.btnOptions).setOnClickListener { showOptionsDialog() }
@@ -87,6 +99,61 @@ class MainActivity : AppCompatActivity() {
     private fun initPlayer() {
         player = ExoPlayer.Builder(this).build()
         playerView.player = player
+
+        player.addListener(object : Player.Listener {
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                currentSignalBars = when (playbackState) {
+                    Player.STATE_READY -> if ((player.videoFormat?.bitrate ?: 0) >= 2_500_000) 4 else 3
+                    Player.STATE_BUFFERING -> 2
+                    else -> 1
+                }
+                refreshStreamQualityLabel()
+                adapter.updateData(displayedChannels, activeChannel?.url, currentSignalBars)
+            }
+
+            override fun onVideoSizeChanged(videoSize: VideoSize) {
+                if (videoSize.height > 0) {
+                    currentResolutionText = "${videoSize.height}p"
+                    refreshStreamQualityLabel()
+                }
+            }
+
+            override fun onTracksChanged(tracks: Tracks) {
+                for (group in tracks.groups) {
+                    if (group.type == C.TRACK_TYPE_VIDEO && group.isSelected) {
+                        for (i in 0 until group.length) {
+                            if (group.isTrackSelected(i)) {
+                                val format = group.getTrackFormat(i)
+                                if (format.bitrate > 0) {
+                                    val mbps = format.bitrate / 1_000_000.0
+                                    currentBitrateText = String.format(Locale.US, "%.1f Mbps", mbps)
+                                    currentSignalBars = if (format.bitrate >= 2_500_000) 4 else 3
+                                }
+                                if (format.height > 0) {
+                                    currentResolutionText = "${format.height}p"
+                                }
+                                break
+                            }
+                        }
+                    }
+                }
+                refreshStreamQualityLabel()
+                adapter.updateData(displayedChannels, activeChannel?.url, currentSignalBars)
+            }
+        })
+    }
+
+    private fun refreshStreamQualityLabel() {
+        val current = activeChannel ?: return
+        val timeNow = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
+
+        val parts = mutableListOf<String>()
+        if (currentBitrateText.isNotEmpty()) parts.add(currentBitrateText)
+        if (currentResolutionText.isNotEmpty()) parts.add(currentResolutionText)
+        parts.add(current.group)
+        parts.add(timeNow)
+
+        tvStreamQuality.text = "📶 " + parts.joinToString(" • ")
     }
 
     private fun fetchChannelsFromRemote(url: String) {
@@ -97,11 +164,12 @@ class MainActivity : AppCompatActivity() {
                 if (list.isNotEmpty()) {
                     allChannels = list
                     buildGroupTabs()
-                    filterChannels("ALL")
-                    // Bật app lên hiện danh sách kênh bên trái và phát kênh đầu tiên
+                    selectTabByIndex(0)
+
+                    // Mới mở app chỉ hiện danh sách kênh bên trái để chọn, chưa tự phát kênh
                     leftDrawer.visibility = View.VISIBLE
+                    bottomOverlay.visibility = View.GONE
                     rvChannels.post { rvChannels.getChildAt(0)?.requestFocus() }
-                    playChannel(allChannels[0])
                     Toast.makeText(this@MainActivity, getString(R.string.updated_success), Toast.LENGTH_SHORT).show()
                 }
             } catch (e: Exception) {
@@ -112,104 +180,128 @@ class MainActivity : AppCompatActivity() {
 
     private fun buildGroupTabs() {
         groupContainer.removeAllViews()
-        val groups = mutableListOf("ALL", "FAV")
-        groups.addAll(allChannels.map { it.group }.distinct())
+        tabKeys.clear()
+        tabKeys.add("ALL")
+        tabKeys.add("FAV")
 
-        for (grp in groups) {
+        val dynamicGroups = allChannels
+            .map { it.group }
+            .filter { it.isNotBlank() }
+            .distinct()
+        tabKeys.addAll(dynamicGroups)
+
+        for ((idx, key) in tabKeys.withIndex()) {
             val btn = Button(this).apply {
-                text = when (grp) {
+                text = when (key) {
                     "ALL" -> getString(R.string.cat_all)
                     "FAV" -> getString(R.string.cat_fav)
-                    else -> grp
+                    else -> key
                 }
                 textSize = 13f
                 isAllCaps = false
                 setTextColor(Color.BLACK)
-                setBackgroundColor(if (grp == currentGroup) Color.WHITE else Color.TRANSPARENT)
-                setOnClickListener { filterChannels(grp) }
+                setPadding(20, 6, 20, 6)
+                setOnClickListener { selectTabByIndex(idx) }
             }
             groupContainer.addView(btn)
         }
     }
 
-    private fun filterChannels(group: String) {
-        currentGroup = group
-        displayedChannels = when (group) {
+    private fun selectTabByIndex(index: Int) {
+        if (tabKeys.isEmpty()) return
+        currentTabIndex = ((index % tabKeys.size) + tabKeys.size) % tabKeys.size
+        val selectedKey = tabKeys[currentTabIndex]
+
+        for (i in 0 until groupContainer.childCount) {
+            val child = groupContainer.getChildAt(i)
+            child.setBackgroundColor(if (i == currentTabIndex) Color.WHITE else Color.TRANSPARENT)
+        }
+
+        displayedChannels = when (selectedKey) {
             "ALL" -> allChannels
             "FAV" -> allChannels.filter { favoriteUrls.contains(it.url) }
-            else -> allChannels.filter { it.group == group }
+            else -> allChannels.filter { it.group == selectedKey }
         }
-        adapter.updateData(displayedChannels)
+        adapter.updateData(displayedChannels, activeChannel?.url, currentSignalBars)
     }
 
-    private fun playChannel(channel: Channel) {
-    try {
-        currentChannelIndex = allChannels.indexOfFirst { it.number == channel.number }.coerceAtLeast(0)
-        val mediaItem = MediaItem.fromUri(channel.url)
-        player.stop()
-        player.clearMediaItems()
-        player.setMediaItem(mediaItem)
-        player.prepare()
-        player.playWhenReady = true
-
+    private fun updateBottomChannelInfo(channel: Channel) {
         findViewById<TextView>(R.id.tvCurrentNumber).text = String.format("%02d", channel.number)
         findViewById<TextView>(R.id.tvCurrentName).text = channel.name
         findViewById<TextView>(R.id.tvCurrentGroup).text = channel.group
-        findViewById<ImageView>(R.id.ivCurrentLogo).load(channel.logo) {
-            placeholder(R.drawable.app_logo)
-            error(R.drawable.app_logo)
+        val logoView = findViewById<ImageView>(R.id.ivCurrentLogo)
+        if (channel.logo.isNotBlank()) {
+            logoView.load(channel.logo) {
+                placeholder(R.drawable.app_logo)
+                error(R.drawable.app_logo)
+            }
+        } else {
+            logoView.setImageResource(R.drawable.app_logo)
         }
         updateFavoriteButtonText(channel)
-    } catch (e: Exception) {
-        Toast.makeText(this, "Không phát được kênh: ${e.message}", Toast.LENGTH_SHORT).show()
+        refreshStreamQualityLabel()
     }
-}
+
+    private fun playChannel(channel: Channel) {
+        try {
+            activeChannel = channel
+            currentChannelIndex = allChannels.indexOfFirst { it.number == channel.number }.coerceAtLeast(0)
+            currentResolutionText = ""
+            currentBitrateText = ""
+            currentSignalBars = 2
+            updateBottomChannelInfo(channel)
+            adapter.updateData(displayedChannels, activeChannel?.url, currentSignalBars)
+
+            val mediaItem = MediaItem.fromUri(channel.url)
+            player.stop()
+            player.clearMediaItems()
+            player.setMediaItem(mediaItem)
+            player.prepare()
+            player.playWhenReady = true
+        } catch (e: Exception) {
+            Toast.makeText(this, "Lỗi phát kênh: ${e.message}", Toast.LENGTH_SHORT).show()
+        }
+    }
 
     private fun hideAllMenus() {
         leftDrawer.visibility = View.GONE
         bottomOverlay.visibility = View.GONE
     }
 
-    // XỬ LÝ TOÀN BỘ PHÍM BẤM REMOTE ANDROID TV
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (event.action == KeyEvent.ACTION_DOWN) {
             val keyCode = event.keyCode
 
-            // 1. Bấm phím số (0 - 9) -> Nhảy tới kênh tương ứng trong danh sách ALL
+            // 1. Bấm phím số -> Nhảy tới kênh tương ứng trong danh sách ALL
             if (keyCode in KeyEvent.KEYCODE_0..KeyEvent.KEYCODE_9) {
-                val digit = keyCode - KeyEvent.KEYCODE_0
-                handleNumberInput(digit)
+                handleNumberInput(keyCode - KeyEvent.KEYCODE_0)
                 return true
             }
 
-            // 2. Bấm OK (DPAD_CENTER hoặc ENTER)
-            if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER) {
-                if (leftDrawer.visibility == View.GONE && bottomOverlay.visibility == View.GONE) {
-                    // Đang xem toàn màn hình -> Ấn lại OK thì hiện danh sách kênh
-                    openChannelDrawer()
+            // 2. Khi bảng kênh bên trái đang mở: bấm Trái / Phải để chuyển tab
+            if (leftDrawer.visibility == View.VISIBLE) {
+                if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT) {
+                    selectTabByIndex(currentTabIndex - 1)
+                    return true
+                }
+                if (keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) {
+                    selectTabByIndex(currentTabIndex + 1)
                     return true
                 }
             }
 
-            // 3. Bấm Mũi tên PHẢI -> Hiện danh sách kênh bên trái
-            if (keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) {
-                if (leftDrawer.visibility == View.GONE && bottomOverlay.visibility == View.GONE) {
+            // 3. Khi đang xem toàn màn hình (không mở menu nào)
+            if (leftDrawer.visibility == View.GONE && bottomOverlay.visibility == View.GONE) {
+                if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER || keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) {
                     openChannelDrawer()
                     return true
                 }
-            }
-
-            // 4. Bấm Mũi tên TRÁI -> Hiện menu chức năng bên dưới (Phụ đề, Lịch chiếu, Yêu thích, Tùy chọn)
-            if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT) {
-                if (leftDrawer.visibility == View.GONE && bottomOverlay.visibility == View.GONE) {
+                if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT) {
+                    activeChannel?.let { updateBottomChannelInfo(it) }
                     bottomOverlay.visibility = View.VISIBLE
                     findViewById<Button>(R.id.btnSubtitle).requestFocus()
                     return true
                 }
-            }
-
-            // 5. Khi đang xem toàn màn hình: Bấm Lên / Xuống để chuyển kênh nhanh
-            if (leftDrawer.visibility == View.GONE && bottomOverlay.visibility == View.GONE) {
                 if (keyCode == KeyEvent.KEYCODE_DPAD_UP && allChannels.isNotEmpty()) {
                     val prev = (currentChannelIndex - 1 + allChannels.size) % allChannels.size
                     playChannel(allChannels[prev])
@@ -222,7 +314,7 @@ class MainActivity : AppCompatActivity() {
                 }
             }
 
-            // 6. Bấm BACK -> Đóng menu nếu đang mở
+            // 4. Bấm BACK -> Đóng menu
             if (keyCode == KeyEvent.KEYCODE_BACK) {
                 if (leftDrawer.visibility == View.VISIBLE || bottomOverlay.visibility == View.VISIBLE) {
                     hideAllMenus()
@@ -259,7 +351,7 @@ class MainActivity : AppCompatActivity() {
                     Toast.makeText(this, getString(R.string.channel_not_found), Toast.LENGTH_SHORT).show()
                 }
             }
-        }, 1500) // Chờ 1.5 giây sau khi bấm số để chuyển kênh (hỗ trợ kênh 2-3 chữ số)
+        }, 1500)
     }
 
     private fun toggleSubtitle() {
@@ -273,8 +365,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun toggleCurrentFavorite() {
-        if (allChannels.isEmpty()) return
-        val current = allChannels[currentChannelIndex]
+        val current = activeChannel ?: return
         if (favoriteUrls.contains(current.url)) {
             favoriteUrls.remove(current.url)
         } else {
@@ -283,6 +374,10 @@ class MainActivity : AppCompatActivity() {
         getSharedPreferences("atv_prefs", Context.MODE_PRIVATE)
             .edit().putStringSet("favorites", favoriteUrls).apply()
         updateFavoriteButtonText(current)
+
+        if (tabKeys.getOrNull(currentTabIndex) == "FAV") {
+            selectTabByIndex(currentTabIndex)
+        }
     }
 
     private fun updateFavoriteButtonText(channel: Channel) {
@@ -297,28 +392,21 @@ class MainActivity : AppCompatActivity() {
         favoriteUrls.addAll(saved)
     }
 
-    // Hộp thoại Tùy chọn: Cập nhật link M3U từ xa & Đổi ngôn ngữ Anh/Việt
     private fun showOptionsDialog() {
         val layout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(48, 32, 48, 32)
         }
 
-        val etUrl = EditText(this).apply {
-            hint = getString(R.string.enter_m3u_url)
-            setText(getSavedM3uUrl())
-        }
-
-        val btnUpdate = Button(this).apply {
-            text = getString(R.string.btn_update)
+        val btnReload = Button(this).apply {
+            text = getString(R.string.btn_reload)
         }
 
         val btnLang = Button(this).apply {
             text = getString(R.string.btn_lang)
         }
 
-        layout.addView(etUrl)
-        layout.addView(btnUpdate)
+        layout.addView(btnReload)
         layout.addView(btnLang)
 
         val dialog = AlertDialog.Builder(this)
@@ -326,14 +414,9 @@ class MainActivity : AppCompatActivity() {
             .setView(layout)
             .create()
 
-        btnUpdate.setOnClickListener {
-            val newUrl = etUrl.text.toString().trim()
-            if (newUrl.isNotEmpty()) {
-                getSharedPreferences("atv_prefs", Context.MODE_PRIVATE)
-                    .edit().putString("m3u_url", newUrl).apply()
-                fetchChannelsFromRemote(newUrl)
-                dialog.dismiss()
-            }
+        btnReload.setOnClickListener {
+            fetchChannelsFromRemote(DEFAULT_M3U_URL)
+            dialog.dismiss()
         }
 
         btnLang.setOnClickListener {
@@ -343,15 +426,10 @@ class MainActivity : AppCompatActivity() {
             getSharedPreferences("atv_prefs", Context.MODE_PRIVATE)
                 .edit().putString("lang", nextLang).apply()
             dialog.dismiss()
-            recreate() // Khởi động lại giao diện để áp dụng ngôn ngữ mới ngay lập tức
+            recreate()
         }
 
         dialog.show()
-    }
-
-    private fun getSavedM3uUrl(): String {
-        return getSharedPreferences("atv_prefs", Context.MODE_PRIVATE)
-            .getString("m3u_url", DEFAULT_M3U_URL) ?: DEFAULT_M3U_URL
     }
 
     private fun applySavedLocale() {
