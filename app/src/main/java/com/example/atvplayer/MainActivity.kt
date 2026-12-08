@@ -1,11 +1,8 @@
 package com.example.atvplayer
 
 import android.app.AlertDialog
-import android.app.DownloadManager
-import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.Color
@@ -32,6 +29,7 @@ import androidx.media3.ui.PlayerView
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import coil.load
+import coil.size.Scale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -253,12 +251,14 @@ class MainActivity : AppCompatActivity() {
         findViewById<TextView>(R.id.tvCurrentName).text = channel.name
         findViewById<TextView>(R.id.tvCurrentGroup).text = channel.group
         val logoView = findViewById<ImageView>(R.id.ivCurrentLogo)
+        logoView.scaleType = ImageView.ScaleType.fitCenter
         val cleanLogo = channel.logo.trim()
         if (cleanLogo.isNotEmpty()) {
             val finalLogoUrl = if (cleanLogo.startsWith("//")) "https:$cleanLogo" else cleanLogo
             logoView.load(finalLogoUrl) {
                 placeholder(R.drawable.app_logo)
                 error(R.drawable.app_logo)
+                scale(Scale.FIT)
             }
         } else {
             logoView.setImageResource(R.drawable.app_logo)
