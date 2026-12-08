@@ -490,6 +490,17 @@ private fun checkForApkUpdate() {
 
 private fun downloadAndInstallApk(apkUrl: String, fileName: String) {
     Toast.makeText(this, "Đang tải file APK về thư mục Download...", Toast.LENGTH_LONG).show()
+    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O &&
+        !packageManager.canRequestPackageInstalls()
+    ) {
+        Toast.makeText(this, "Vui lòng bật quyền Cài đặt ứng dụng không xác định cho app", Toast.LENGTH_LONG).show()
+        val intent = android.content.Intent(
+            android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+            android.net.Uri.parse("package:$packageName")
+        )
+        startActivity(intent)
+        return
+    }
     try {
         val request = android.app.DownloadManager.Request(android.net.Uri.parse(apkUrl))
             .setTitle(fileName)
