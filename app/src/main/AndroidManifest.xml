@@ -14,6 +14,15 @@
         android:required="false" />
 
     <application
+        <provider
+    android:name="androidx.core.content.FileProvider"
+    android:authorities="${applicationId}.provider"
+    android:exported="false"
+    android:grantUriPermissions="true">
+    <meta-data
+        android:name="android.support.FILE_PROVIDER_PATHS"
+        android:resource="@xml/file_paths" />
+</provider>
         android:allowBackup="true"
         android:icon="@drawable/app_logo"
         android:banner="@drawable/app_logo"
