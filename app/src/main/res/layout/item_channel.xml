@@ -10,6 +10,7 @@
     android:orientation="horizontal"
     android:paddingHorizontal="10dp">
 
+    <!-- 1. Số thứ tự -->
     <TextView
         android:id="@+id/tvChannelNumber"
         android:layout_width="32dp"
@@ -19,7 +20,30 @@
         android:textSize="14sp"
         android:textStyle="bold" />
 
-    <!-- Cột sóng ăng-ten bên trái -->
+    <!-- 2. Logo kênh -->
+    <ImageView
+        android:id="@+id/ivChannelLogo"
+        android:layout_width="42dp"
+        android:layout_height="30dp"
+        android:layout_marginEnd="10dp"
+        android:background="#FFFFFF"
+        android:padding="2dp"
+        android:scaleType="fitCenter" />
+
+    <!-- 3. Tên kênh -->
+    <TextView
+        android:id="@+id/tvChannelName"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:layout_marginEnd="8dp"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:textColor="#111111"
+        android:textSize="15sp"
+        android:textStyle="bold" />
+
+    <!-- 4. Cột sóng -->
     <TextView
         android:id="@+id/tvSignal"
         android:layout_width="wrap_content"
@@ -31,12 +55,11 @@
         android:textSize="11sp"
         android:textStyle="bold" />
 
-    <!-- Thể loại / Vùng kênh cạnh cột sóng -->
+    <!-- 5. Vùng miền / Thể loại -->
     <TextView
         android:id="@+id/tvGroupTag"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginEnd="8dp"
         android:background="#ECEFF1"
         android:maxLines="1"
         android:paddingHorizontal="6dp"
@@ -44,23 +67,4 @@
         android:textColor="#37474F"
         android:textSize="11sp" />
 
-    <ImageView
-        android:id="@+id/ivChannelLogo"
-        android:layout_width="40dp"
-        android:layout_height="28dp"
-        android:layout_marginEnd="8dp"
-        android:background="#FFFFFF"
-        android:padding="2dp"
-        android:scaleType="fitCenter" />
-
-    <TextView
-        android:id="@+id/tvChannelName"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_weight="1"
-        android:ellipsize="end"
-        android:maxLines="1"
-        android:textColor="#111111"
-        android:textSize="15sp"
-        android:textStyle="bold" />
 </LinearLayout>
