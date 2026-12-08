@@ -561,60 +561,66 @@ class MainActivity : AppCompatActivity() {
             val downloadId = downloadManager.enqueue(request)
 
             val receiver = object : BroadcastReceiver() {
-    override fun onReceive(context: Context?, intent: Intent?) {
-        val id = intent?.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1L)
-        if (id == downloadId) {
-            try {
-                unregisterReceiver(this)
-            } catch (_: Exception) {
-            }
+                override fun onReceive(context: Context?, intent: Intent?) {
+                    val id = intent?.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1L)
+                    if (id == downloadId) {
+                        try {
+                            unregisterReceiver(this)
+                        } catch (_: Exception) {
+                        }
 
-            try {
-                val downloadedFile = java.io.File(
-                    Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
-                    fileName
-                )
-                val apkUri: Uri? = if (downloadedFile.exists() && downloadedFile.length() > 0) {
-                    androidx.core.content.FileProvider.getUriForFile(
-                        this@MainActivity,
-                        "${packageName}.provider",
-                        downloadedFile
-                    )
-                } else {
-                    downloadManager.getUriForDownloadedFile(downloadId)
-                }
+                        try {
+                            val downloadedFile = java.io.File(
+                                Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
+                                fileName
+                            )
+                            val apkUri: Uri? = if (downloadedFile.exists() && downloadedFile.length() > 0) {
+                                androidx.core.content.FileProvider.getUriForFile(
+                                    this@MainActivity,
+                                    "${packageName}.provider",
+                                    downloadedFile
+                                )
+                            } else {
+                                downloadManager.getUriForDownloadedFile(downloadId)
+                            }
 
-                if (apkUri == null) {
-                    Toast.makeText(
-                        this@MainActivity,
-                        "Đã tải file vào Download nhưng không mở được trình cài đặt",
-                        Toast.LENGTH_LONG
-                    ).show()
-                    return
-                }
+                            if (apkUri == null) {
+                                Toast.makeText(
+                                    this@MainActivity,
+                                    "Đã tải file vào Download nhưng không mở được trình cài đặt",
+                                    Toast.LENGTH_LONG
+                                ).show()
+                                return
+                            }
 
-                val installIntent = Intent(Intent.ACTION_VIEW).apply {
-                    setDataAndType(apkUri, "application/vnd.android.package-archive")
-                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            val installIntent = Intent(Intent.ACTION_VIEW).apply {
+                                setDataAndType(apkUri, "application/vnd.android.package-archive")
+                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            }
+                            startActivity(installIntent)
+                        } catch (e: Exception) {
+                            Toast.makeText(
+                                this@MainActivity,
+                                "Lỗi mở cài đặt APK: ${e.message}",
+                                Toast.LENGTH_LONG
+                            ).show()
+                        }
+                    }
                 }
-                startActivity(installIntent)
-            } catch (e: Exception) {
-                Toast.makeText(
-                    this@MainActivity,
-                    "Lỗi mở cài đặt APK: ${e.message}",
-                    Toast.LENGTH_LONG
-                ).show()
-            }
-        }
-    }
-}
             }
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                registerReceiver(receiver, IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE), Context.RECEIVER_NOT_EXPORTED)
+                registerReceiver(
+                    receiver,
+                    IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE),
+                    Context.RECEIVER_NOT_EXPORTED
+                )
             } else {
-                registerReceiver(receiver, IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE))
+                registerReceiver(
+                    receiver,
+                    IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE)
+                )
             }
         } catch (e: Exception) {
             Toast.makeText(this, "Lỗi tải APK: ${e.message}", Toast.LENGTH_LONG).show()
