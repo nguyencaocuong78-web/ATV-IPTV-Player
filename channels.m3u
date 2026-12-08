@@ -183,4 +183,5 @@ https://live.mediatech.vn/live/2851dc2c9af68834814a89e61db0faee561/playlist.m3u8
 #EXTINF:-1 tvg-id="dongnai1" tvg-name="Đồng Nai 1" tvg-logo="https://i.postimg.cc/HJN6GzyV/DN1.png" group-title="VietNam",Đồng Nai 1
 https://luuchieu.truyenhinhso.vn/media/live/6910E4E4CB9096DAFF1E917C/index.m3u8
 
+#EXTINF:-1 tvg-id="JanPan1"
 https://iptv-org.github.io/iptv/countries/jp.m3u
