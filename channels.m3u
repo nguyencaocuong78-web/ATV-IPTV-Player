@@ -33,336 +33,128 @@ https://livevlisctcdnw.seenow.vn/Live_DASHDRM1/ANNINHTV/manifest.mpd
 #EXTINF:-1 tvg-name="QPVN",QPVN
 https://livevlisctcdnw.seenow.vn/Live_DASHDRM1/QPTV/manifest.mpd
 
-#EXTINF:0,Animax Asia India (1080p) [Geo-blocked]
-#EXTVLCOPT:network-caching=1000
-https://amg02159-kcglobal-amg02159c1-samsung-in-521.playouts.now.amagi.tv/playlist/amg02159-kcglobal-animax-samsungin/playlist.m3u8
-#EXTINF:0,Animax Asia Taiwan
-#EXTVLCOPT:network-caching=1000
-http://125.227.210.55:3056/VideoInput/play.ts
 #EXTINF:0,BabyFirst (720p)
 #EXTVLCOPT:network-caching=1000
 https://cdn.fast.jwp.services/v1/channel/1_jB6940Ei_TvhvIHDL/manifest.m3u8
+
 #EXTINF:0,Cartoon Network (Japan) HD
 #EXTVLCOPT:network-caching=1000
 http://103.255.250.188:5002/cs25.m3u8?channel=zhongying&gid=cs25&token=guoziyun
+
 #EXTINF:0,CGNTV Japan (1080p)
 #EXTVLCOPT:http-referrer=http://japan.cgntv.net/HD_player_jp.html
 #EXTVLCOPT:network-caching=1000
 https://d2p4mrcwl6ly4.cloudfront.net/out/v1/8d50f69fdbbf411a8d302743e4263716/CGNWebLiveJP.m3u8
+
 #EXTINF:0,DellaTV (720p)
 #EXTVLCOPT:network-caching=1000
 https://183.giatvcdn.com/giatvplayout7/giatv-211474/playlist.m3u8
+
 #EXTINF:0,Disney Channel (Japan)
 #EXTVLCOPT:network-caching=1000
 http://103.255.250.188:5002/bs24.m3u8?channel=zhongying&gid=bs24&token=guoziyun
-#EXTINF:0,Fuji TV [Not 24/7]
-#EXTVLCOPT:http-referrer=https://mov3.co/
-#EXTVLCOPT:network-caching=1000
-https://fujitv4.mov3.co/hls/fujitv.m3u8
-#EXTINF:0,GSTV (720p)
-#EXTVLCOPT:network-caching=1000
-https://japaneast.av.mk.io/mediakindcdn-mediakind/ca01a143-f823-4432-b670-c22ff9643ce4/index.qfm/manifest(format=m3u8-cmaf)
+
 #EXTINF:0,MTV (Japan)
 #EXTVLCOPT:network-caching=1000
 http://103.255.250.188:5002/cs18.m3u8?channel=zhongying&gid=cs18&token=guoziyun
+
 #EXTINF:0,NHK General TV JOJG-DTV (1080i)
 #EXTVLCOPT:network-caching=1000
 https://tv-stream-test.daydreamer-json.cc/fe8bf835820fb530467f75a9cb761504/master.m3u8
+
 #EXTINF:0,NHK World Premium (720p)
 #EXTVLCOPT:network-caching=1000
 https://media-tyo.hls.nhkworld.jp/hls/wp/live/master.m3u8
+
 #EXTINF:0,NHK World-Japan (1080p)
 #EXTVLCOPT:network-caching=1000
 https://cdn.pishow.tv/ott/live/455/master.m3u8
+
 #EXTINF:0,NHK World-Japan HD (1080p)
 #EXTVLCOPT:network-caching=1000
 https://freem3u.xyz/api/live/play.m3u8?vid=106
-#EXTINF:0,Nippon TV
-#EXTVLCOPT:http-referrer=https://mov3.co/
-#EXTVLCOPT:network-caching=1000
-https://ntv5.mov3.co/hls/ntv.m3u8
-#EXTINF:0,QVC (Japan) (1080p)
-#EXTVLCOPT:network-caching=1000
-https://d1flvb4iqlercm.cloudfront.net/live/live_1080p_2nd.m3u8
+
 #EXTINF:0,Sakuranbo TV (1080i)
 #EXTVLCOPT:network-caching=1000
 https://tv-stream-test.daydreamer-json.cc/stream/bd2dd29080c36c9b01338d329156febe/master.m3u8
-#EXTINF:0,Shop Channel (1080p) [Not 24/7]
-#EXTVLCOPT:network-caching=1000
-https://stream3.shopch.jp/HLS/master.m3u8
-#EXTINF:0,TV Asahi [Not 24/7]
-#EXTVLCOPT:http-referrer=https://mov3.co/
-#EXTVLCOPT:network-caching=1000
-https://tvasahi.mov3.co/hls/tvasahi.m3u8
-#EXTINF:0,TV Tokyo
-#EXTVLCOPT:http-referrer=https://mov3.co/
-#EXTVLCOPT:network-caching=1000
-https://tvtokyo.mov3.co/hls/tvtokyo.m3u8
+
 #EXTINF:0,TV-U Yamagata (1080i)
 #EXTVLCOPT:network-caching=1000
 https://tv-stream-test.daydreamer-json.cc/stream/1668b5a43560598b385ccf33fd2d5f43/master.m3u8
+
 #EXTINF:0,Weathernews (720p)
 #EXTVLCOPT:network-caching=1000
 https://rch01e-alive-hls.akamaized.net/38fb45b25cdb05a1/out/v1/4e907bfabc684a1dae10df8431a84d21/index.m3u8
-#EXTINF:0,YTS Yamagata TV (1080i)
-#EXTVLCOPT:network-caching=1000
-https://tv-stream-test.daydreamer-json.cc/stream/407fd00ebd2a059c9cd1ea3fa7156097/master.m3u8
-#EXTINF:0,Animax Asia India (1080p) [Geo-blocked]
-#EXTVLCOPT:network-caching=1000
-https://amg02159-kcglobal-amg02159c1-samsung-in-521.playouts.now.amagi.tv/playlist/amg02159-kcglobal-animax-samsungin/playlist.m3u8
-#EXTINF:0,Animax Asia Taiwan
-#EXTVLCOPT:network-caching=1000
-http://125.227.210.55:3056/VideoInput/play.ts
-#EXTINF:32,BabyFirst (720p)
-#EXTVLCOPT:network-caching=1000
-https://cdn.fast.jwp.services/v1/channel/1_jB6940Ei_TvhvIHDL/manifest.m3u8
-#EXTINF:0,Cartoon Network (Japan) HD
-#EXTVLCOPT:network-caching=1000
-http://103.255.250.188:5002/cs25.m3u8?channel=zhongying&gid=cs25&token=guoziyun
-#EXTINF:0,CGNTV Japan (1080p)
-#EXTVLCOPT:http-referrer=http://japan.cgntv.net/HD_player_jp.html
-#EXTVLCOPT:network-caching=1000
-https://d2p4mrcwl6ly4.cloudfront.net/out/v1/8d50f69fdbbf411a8d302743e4263716/CGNWebLiveJP.m3u8
-#EXTINF:0,DellaTV (720p)
-#EXTVLCOPT:network-caching=1000
-https://183.giatvcdn.com/giatvplayout7/giatv-211474/playlist.m3u8
-#EXTINF:0,Disney Channel (Japan)
-#EXTVLCOPT:network-caching=1000
-http://103.255.250.188:5002/bs24.m3u8?channel=zhongying&gid=bs24&token=guoziyun
-#EXTINF:0,Fuji TV [Not 24/7]
-#EXTVLCOPT:http-referrer=https://mov3.co/
-#EXTVLCOPT:network-caching=1000
-https://fujitv4.mov3.co/hls/fujitv.m3u8
-#EXTINF:0,GSTV (720p)
-#EXTVLCOPT:network-caching=1000
-https://japaneast.av.mk.io/mediakindcdn-mediakind/ca01a143-f823-4432-b670-c22ff9643ce4/index.qfm/manifest(format=m3u8-cmaf)
-#EXTINF:0,MTV (Japan)
-#EXTVLCOPT:network-caching=1000
-http://103.255.250.188:5002/cs18.m3u8?channel=zhongying&gid=cs18&token=guoziyun
-#EXTINF:0,NHK General TV JOJG-DTV (1080i)
-#EXTVLCOPT:network-caching=1000
-https://tv-stream-test.daydreamer-json.cc/fe8bf835820fb530467f75a9cb761504/master.m3u8
-#EXTINF:0,NHK World Premium (720p)
-#EXTVLCOPT:network-caching=1000
-https://media-tyo.hls.nhkworld.jp/hls/wp/live/master.m3u8
-#EXTINF:0,NHK World-Japan (1080p)
-#EXTVLCOPT:network-caching=1000
-https://cdn.pishow.tv/ott/live/455/master.m3u8
-#EXTINF:0,NHK World-Japan HD (1080p)
-#EXTVLCOPT:network-caching=1000
-https://freem3u.xyz/api/live/play.m3u8?vid=106
-#EXTINF:0,Nippon TV
-#EXTVLCOPT:http-referrer=https://mov3.co/
-#EXTVLCOPT:network-caching=1000
-https://ntv5.mov3.co/hls/ntv.m3u8
-#EXTINF:0,QVC (Japan) (1080p)
-#EXTVLCOPT:network-caching=1000
-https://d1flvb4iqlercm.cloudfront.net/live/live_1080p_2nd.m3u8
-#EXTINF:0,Sakuranbo TV (1080i)
-#EXTVLCOPT:network-caching=1000
-https://tv-stream-test.daydreamer-json.cc/stream/bd2dd29080c36c9b01338d329156febe/master.m3u8
-#EXTINF:0,Shop Channel (1080p) [Not 24/7]
-#EXTVLCOPT:network-caching=1000
-https://stream3.shopch.jp/HLS/master.m3u8
-#EXTINF:0,TV Asahi [Not 24/7]
-#EXTVLCOPT:http-referrer=https://mov3.co/
-#EXTVLCOPT:network-caching=1000
-https://tvasahi.mov3.co/hls/tvasahi.m3u8
-#EXTINF:0,TV Tokyo
-#EXTVLCOPT:http-referrer=https://mov3.co/
-#EXTVLCOPT:network-caching=1000
-https://tvtokyo.mov3.co/hls/tvtokyo.m3u8
-#EXTINF:0,TV-U Yamagata (1080i)
-#EXTVLCOPT:network-caching=1000
-https://tv-stream-test.daydreamer-json.cc/stream/1668b5a43560598b385ccf33fd2d5f43/master.m3u8
-#EXTINF:0,Weathernews (720p)
-#EXTVLCOPT:network-caching=1000
-https://rch01e-alive-hls.akamaized.net/38fb45b25cdb05a1/out/v1/4e907bfabc684a1dae10df8431a84d21/index.m3u8
-#EXTINF:0,YTS Yamagata TV (1080i)
-#EXTVLCOPT:network-caching=1000
-https://tv-stream-test.daydreamer-json.cc/stream/407fd00ebd2a059c9cd1ea3fa7156097/master.m3u8
-#EXTINF:0,Animax Asia India (1080p) [Geo-blocked]
-#EXTVLCOPT:network-caching=1000
-https://amg02159-kcglobal-amg02159c1-samsung-in-521.playouts.now.amagi.tv/playlist/amg02159-kcglobal-animax-samsungin/playlist.m3u8
-#EXTINF:0,Animax Asia Taiwan
-#EXTVLCOPT:network-caching=1000
-http://125.227.210.55:3056/VideoInput/play.ts
-#EXTINF:31,BabyFirst (720p)
-#EXTVLCOPT:network-caching=1000
-https://cdn.fast.jwp.services/v1/channel/1_jB6940Ei_TvhvIHDL/manifest.m3u8
-#EXTINF:0,Cartoon Network (Japan) HD
-#EXTVLCOPT:network-caching=1000
-http://103.255.250.188:5002/cs25.m3u8?channel=zhongying&gid=cs25&token=guoziyun
-#EXTINF:0,CGNTV Japan (1080p)
-#EXTVLCOPT:http-referrer=http://japan.cgntv.net/HD_player_jp.html
-#EXTVLCOPT:network-caching=1000
-https://d2p4mrcwl6ly4.cloudfront.net/out/v1/8d50f69fdbbf411a8d302743e4263716/CGNWebLiveJP.m3u8
-#EXTINF:0,DellaTV (720p)
-#EXTVLCOPT:network-caching=1000
-https://183.giatvcdn.com/giatvplayout7/giatv-211474/playlist.m3u8
-#EXTINF:0,Disney Channel (Japan)
-#EXTVLCOPT:network-caching=1000
-http://103.255.250.188:5002/bs24.m3u8?channel=zhongying&gid=bs24&token=guoziyun
-#EXTINF:0,Fuji TV [Not 24/7]
-#EXTVLCOPT:http-referrer=https://mov3.co/
-#EXTVLCOPT:network-caching=1000
-https://fujitv4.mov3.co/hls/fujitv.m3u8
-#EXTINF:0,GSTV (720p)
-#EXTVLCOPT:network-caching=1000
-https://japaneast.av.mk.io/mediakindcdn-mediakind/ca01a143-f823-4432-b670-c22ff9643ce4/index.qfm/manifest(format=m3u8-cmaf)
-#EXTINF:0,MTV (Japan)
-#EXTVLCOPT:network-caching=1000
-http://103.255.250.188:5002/cs18.m3u8?channel=zhongying&gid=cs18&token=guoziyun
-#EXTINF:0,NHK General TV JOJG-DTV (1080i)
-#EXTVLCOPT:network-caching=1000
-https://tv-stream-test.daydreamer-json.cc/fe8bf835820fb530467f75a9cb761504/master.m3u8
-#EXTINF:0,NHK World Premium (720p)
-#EXTVLCOPT:network-caching=1000
-https://media-tyo.hls.nhkworld.jp/hls/wp/live/master.m3u8
-#EXTINF:0,NHK World-Japan (1080p)
-#EXTVLCOPT:network-caching=1000
-https://cdn.pishow.tv/ott/live/455/master.m3u8
-#EXTINF:0,NHK World-Japan HD (1080p)
-#EXTVLCOPT:network-caching=1000
-https://freem3u.xyz/api/live/play.m3u8?vid=106
-#EXTINF:0,Nippon TV
-#EXTVLCOPT:http-referrer=https://mov3.co/
-#EXTVLCOPT:network-caching=1000
-https://ntv5.mov3.co/hls/ntv.m3u8
-#EXTINF:0,QVC (Japan) (1080p)
-#EXTVLCOPT:network-caching=1000
-https://d1flvb4iqlercm.cloudfront.net/live/live_1080p_2nd.m3u8
-#EXTINF:0,Sakuranbo TV (1080i)
-#EXTVLCOPT:network-caching=1000
-https://tv-stream-test.daydreamer-json.cc/stream/bd2dd29080c36c9b01338d329156febe/master.m3u8
-#EXTINF:0,Shop Channel (1080p) [Not 24/7]
-#EXTVLCOPT:network-caching=1000
-https://stream3.shopch.jp/HLS/master.m3u8
-#EXTINF:0,TV Asahi [Not 24/7]
-#EXTVLCOPT:http-referrer=https://mov3.co/
-#EXTVLCOPT:network-caching=1000
-https://tvasahi.mov3.co/hls/tvasahi.m3u8
-#EXTINF:0,TV Tokyo
-#EXTVLCOPT:http-referrer=https://mov3.co/
-#EXTVLCOPT:network-caching=1000
-https://tvtokyo.mov3.co/hls/tvtokyo.m3u8
-#EXTINF:0,TV-U Yamagata (1080i)
-#EXTVLCOPT:network-caching=1000
-https://tv-stream-test.daydreamer-json.cc/stream/1668b5a43560598b385ccf33fd2d5f43/master.m3u8
-#EXTINF:0,Weathernews (720p)
-#EXTVLCOPT:network-caching=1000
-https://rch01e-alive-hls.akamaized.net/38fb45b25cdb05a1/out/v1/4e907bfabc684a1dae10df8431a84d21/index.m3u8
-#EXTINF:0,YTS Yamagata TV (1080i)
-#EXTVLCOPT:network-caching=1000
-https://tv-stream-test.daydreamer-json.cc/stream/407fd00ebd2a059c9cd1ea3fa7156097/master.m3u8
-#EXTINF:0,NHK#EXTVLCOPT:network-caching=1000
-https://nhk4.mov3.co/hls/nhk.m3u8
-#EXTINF:0,#EXTVLCOPT:network-caching=1000
-https://ntv5.mov3.co/hls/ntv.m3u8
-#EXTINF:0,#EXTVLCOPT:network-caching=1000
-https://tvasahi.mov3.co/hls/tvasahi.m3u8
-#EXTINF:0,TBS#EXTVLCOPT:network-caching=1000
-https://tbs5.mov3.co/hls/tbs.m3u8
-#EXTINF:0,#EXTVLCOPT:network-caching=1000
-https://tvtokyo.mov3.co/hls/tvtokyo.m3u8
-#EXTINF:0,#EXTVLCOPT:network-caching=1000
-https://fujitv4.mov3.co/hls/fujitv.m3u8
-#EXTINF:0,WOWOW#EXTVLCOPT:network-caching=1000
-https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/[NO%20PUBLIC%20STREAM]
-#EXTINF:0,#EXTVLCOPT:network-caching=1000
-https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/[NO%20PUBLIC%20STREAM]
-#EXTINF:0,J SPORTS 1
-#EXTVLCOPT:network-caching=1000
-https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/[NO%20PUBLIC%20STREAM]
-#EXTINF:0,J SPORTS 2
-#EXTVLCOPT:network-caching=1000
-https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/[NO%20PUBLIC%20STREAM]
-#EXTINF:0,J SPORTS 3
-#EXTVLCOPT:network-caching=1000
-https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/[NO%20PUBLIC%20STREAM]
-#EXTINF:0,J SPORTS 4
-#EXTVLCOPT:network-caching=1000
-https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/[NO%20PUBLIC%20STREAM]
-#EXTINF:59,#EXTVLCOPT:network-caching=1000
-https://stream3.shopch.jp/HLS/master.m3u8
-#EXTINF:0,QVC
-#EXTVLCOPT:network-caching=1000
-https://cdn-live1.qvc.jp/iPhone/1501/1501.m3u8
-#EXTINF:0,GSTV
-#EXTVLCOPT:network-caching=1000
-https://gstv-tnz-gsmediastreaming.preview-jpea.channel.media.azure.net/dfd06b62-e9d1-4a7f-bcbb-89d2ecbc82ee/preview.ism/manifest(format=mpd-time-csf,audio-only=false)
-#EXTINF:0,NHK WORLD JAPAN
-#EXTVLCOPT:network-caching=1000
-https://media-osa.hls.nhkworld.jp/hls/w/live/master.m3u8
-#EXTINF:0,#EXTVLCOPT:network-caching=1000
-https://rch01e-alive-hls.akamaized.net/38fb45b25cdb05a1/out/v1/4e907bfabc684a1dae10df8431a84d21/index.m3u8
-#EXTINF:0,TOKYO MX #EXTVLCOPT:network-caching=1000
-https://cdn-uw2-prod.tsv2.amagi.tv/linear/amg01287-rakutentvjapan-tokyomx-cmaf-rakutenjp/playlist.m3u8
-#EXTINF:0,#EXTVLCOPT:network-caching=1000
-https://cdn-apne1.tsv2.amagi.tv/linear/amg01287-rakutentvjapan-news1hlscmaf-rakutenjp/playlist.m3u8
-#EXTINF:0,FNN#EXTVLCOPT:network-caching=1000
-https://cdn-uw2-prod.tsv2.amagi.tv/linear/amg01287-rakutentvjapan-news4-cmaf-rakutenjp/playlist.m3u8
-#EXTINF:0,MBS#EXTVLCOPT:network-caching=1000
-https://cdn-uw2-prod.tsv2.amagi.tv/linear/amg01287-rakutentvjapan-news5-cmaf-rakutenjp/playlist.m3u8
-#EXTINF:100,Cartoon Network (Japan) HD
-#EXTVLCOPT:network-caching=1000
-http://103.255.250.188:5002/cs25.m3u8?channel=zhongying&gid=cs25&token=guoziyun
-#EXTINF:0,CGNTV Japan (1080p)
-#EXTVLCOPT:http-referrer=http://japan.cgntv.net/HD_player_jp.html
-#EXTVLCOPT:network-caching=1000
-https://d2p4mrcwl6ly4.cloudfront.net/out/v1/8d50f69fdbbf411a8d302743e4263716/CGNWebLiveJP.m3u8
-#EXTINF:0,CNNj (1080p)
-#EXTVLCOPT:network-caching=1000
-http://103.255.250.188:5002/cs16.m3u8?channel=zhongying&gid=cs16&token=guoziyun
-#EXTINF:0,Disney Channel (Japan)
-#EXTVLCOPT:network-caching=1000
-http://103.255.250.188:5002/bs24.m3u8?channel=zhongying&gid=bs24&token=guoziyun
-#EXTINF:0,Fuji TV [Not 24/7]
-#EXTVLCOPT:http-referrer=https://mov3.co/
-#EXTVLCOPT:network-caching=1000
-https://fujitv4.mov3.co/hls/fujitv.m3u8
-#EXTINF:0,GSTV (720p)
-#EXTVLCOPT:network-caching=1000
-https://japaneast.av.mk.io/mediakindcdn-mediakind/ca01a143-f823-4432-b670-c22ff9643ce4/index.qfm/manifest(format=m3u8-cmaf)
-#EXTINF:0, like Gecko) Chrome/144.0.0.0 Safari/537.36" group-title="General" - MNB World (1080p)
-#EXTVLCOPT:http-user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/144.0.0.0 Safari/537.36
-#EXTVLCOPT:network-caching=1000
-https://cdn4.skygo.mn/live/disk1/MNB_World/DASH-FTA/MNB_World.mpd
-#EXTINF:0,MTV (Japan)
-#EXTVLCOPT:network-caching=1000
-http://103.255.250.188:5002/cs18.m3u8?channel=zhongying&gid=cs18&token=guoziyun
-#EXTINF:0,NHK General TV JOJG-DTV (1080i)
-#EXTVLCOPT:network-caching=1000
-https://tv-stream-test.daydreamer-json.cc/fe8bf835820fb530467f75a9cb761504/master.m3u8
-#EXTINF:0,Nippon TV
-#EXTVLCOPT:http-referrer=https://mov3.co/
-#EXTVLCOPT:network-caching=1000
-https://ntv5.mov3.co/hls/ntv.m3u8
-#EXTINF:0,QVC (Japan) (1080p)
-#EXTVLCOPT:network-caching=1000
-https://d1flvb4iqlercm.cloudfront.net/live/live_1080p_2nd.m3u8
-#EXTINF:0,Sakuranbo TV (1080i)
-#EXTVLCOPT:network-caching=1000
-https://tv-stream-test.daydreamer-json.cc/stream/bd2dd29080c36c9b01338d329156febe/master.m3u8
-#EXTINF:0,Shop Channel (1080p) [Not 24/7]
-#EXTVLCOPT:network-caching=1000
-https://stream3.shopch.jp/HLS/master.m3u8
-#EXTINF:0,TV Asahi [Not 24/7]
-#EXTVLCOPT:http-referrer=https://mov3.co/
-#EXTVLCOPT:network-caching=1000
-https://tvasahi.mov3.co/hls/tvasahi.m3u8
-#EXTINF:0,TV Tokyo
-#EXTVLCOPT:http-referrer=https://mov3.co/
-#EXTVLCOPT:network-caching=1000
-https://tvtokyo.mov3.co/hls/tvtokyo.m3u8
-#EXTINF:0,TV-U Yamagata (1080i)
-#EXTVLCOPT:network-caching=1000
-https://tv-stream-test.daydreamer-json.cc/stream/1668b5a43560598b385ccf33fd2d5f43/master.m3u8
-#EXTINF:0,Weathernews (720p)
-#EXTVLCOPT:network-caching=1000
-https://rch01e-alive-hls.akamaized.net/38fb45b25cdb05a1/out/v1/4e907bfabc684a1dae10df8431a84d21/index.m3u8
+
 #EXTINF:0,YTS Yamagata TV (1080i)
 #EXTVLCOPT:network-caching=1000
 https://tv-stream-test.daydreamer-json.cc/stream/407fd00ebd2a059c9cd1ea3fa7156097/master.m3u8
 
+#EXTINF:32,BabyFirst (720p)
+#EXTVLCOPT:network-caching=1000
+https://cdn.fast.jwp.services/v1/channel/1_jB6940Ei_TvhvIHDL/manifest.m3u8
+
+#EXTINF:0,Cartoon Network (Japan) HD
+#EXTVLCOPT:network-caching=1000
+http://103.255.250.188:5002/cs25.m3u8?channel=zhongying&gid=cs25&token=guoziyun
+
+#EXTINF:0,CGNTV Japan (1080p)
+#EXTVLCOPT:http-referrer=http://japan.cgntv.net/HD_player_jp.html
+#EXTVLCOPT:network-caching=1000
+https://d2p4mrcwl6ly4.cloudfront.net/out/v1/8d50f69fdbbf411a8d302743e4263716/CGNWebLiveJP.m3u8
+
+#EXTINF:0,DellaTV (720p)
+#EXTVLCOPT:network-caching=1000
+https://183.giatvcdn.com/giatvplayout7/giatv-211474/playlist.m3u8
+
+#EXTINF:0,Disney Channel (Japan)
+#EXTVLCOPT:network-caching=1000
+http://103.255.250.188:5002/bs24.m3u8?channel=zhongying&gid=bs24&token=guoziyun
+
+#EXTINF:0,Fuji TV [Not 24/7]
+#EXTVLCOPT:http-referrer=https://mov3.co/
+#EXTVLCOPT:network-caching=1000
+https://fujitv4.mov3.co/hls/fujitv.m3u8
+
+#EXTINF:0,GSTV (720p)
+#EXTVLCOPT:network-caching=1000
+https://japaneast.av.mk.io/mediakindcdn-mediakind/ca01a143-f823-4432-b670-c22ff9643ce4/index.qfm/manifest(format=m3u8-cmaf)
+
+#EXTINF:0,MTV (Japan)
+#EXTVLCOPT:network-caching=1000
+http://103.255.250.188:5002/cs18.m3u8?channel=zhongying&gid=cs18&token=guoziyun
+
+#EXTINF:0,NHK General TV JOJG-DTV (1080i)
+#EXTVLCOPT:network-caching=1000
+https://tv-stream-test.daydreamer-json.cc/fe8bf835820fb530467f75a9cb761504/master.m3u8
+
+#EXTINF:0,NHK World Premium (720p)
+#EXTVLCOPT:network-caching=1000
+https://media-tyo.hls.nhkworld.jp/hls/wp/live/master.m3u8
+
+#EXTINF:0,NHK World-Japan (1080p)
+#EXTVLCOPT:network-caching=1000
+https://cdn.pishow.tv/ott/live/455/master.m3u8
+
+#EXTINF:0,NHK World-Japan HD (1080p)
+#EXTVLCOPT:network-caching=1000
+https://freem3u.xyz/api/live/play.m3u8?vid=106
+
+#EXTINF:0,Nippon TV
+#EXTVLCOPT:http-referrer=https://mov3.co/
+#EXTVLCOPT:network-caching=1000
+https://ntv5.mov3.co/hls/ntv.m3u8
+
+#EXTINF:0,QVC (Japan) (1080p)
+#EXTVLCOPT:network-caching=1000
+https://d1flvb4iqlercm.cloudfront.net/live/live_1080p_2nd.m3u8
+
+#EXTINF:0,Sakuranbo TV (1080i)
+#EXTVLCOPT:network-caching=1000
+https://tv-stream-test.daydreamer-json.cc/stream/bd2dd29080c36c9b01338d329156febe/master.m3u8
+
+#EXTINF:0,TV Asahi [Not 24/7]
+#EXTVLCOPT:http-referrer=https://mov3.co/
+#EXTVLCOPT:network-caching=1000
+https://tvasahi.mov3.co/hls/tvasahi.m3u8
 
