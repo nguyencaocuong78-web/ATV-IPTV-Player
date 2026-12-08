@@ -1,177 +1,600 @@
-<?xml version="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="#000000">
+package com.example.atvplayer
 
-    <!-- 1. Trình phát Video toàn màn hình -->
-    <androidx.media3.ui.PlayerView
-        android:id="@+id/playerView"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:focusable="false" />
+import android.app.AlertDialog
+import android.app.DownloadManager
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.content.res.Configuration
+import android.graphics.Color
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.os.Environment
+import android.os.Handler
+import android.os.Looper
+import android.provider.Settings
+import android.view.KeyEvent
+import android.view.View
+import android.widget.*
+import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import androidx.media3.common.Tracks
+import androidx.media3.common.VideoSize
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.PlayerView
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import coil.load
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import org.json.JSONObject
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
-    <!-- 2. Hiển thị số kênh ở CHÍNH GIỮA màn hình khi bấm phím số -->
-    <TextView
-        android:id="@+id/tvNumberInput"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="center"
-        android:background="#CC14171D"
-        android:paddingHorizontal="36dp"
-        android:paddingVertical="18dp"
-        android:textColor="#00E676"
-        android:textSize="54sp"
-        android:textStyle="bold"
-        android:visibility="gone" />
+class MainActivity : AppCompatActivity() {
 
-    <!-- 3. Bảng Danh sách kênh bên trái -->
-    <LinearLayout
-        android:id="@+id/leftChannelDrawer"
-        android:layout_width="420dp"
-        android:layout_height="match_parent"
-        android:layout_gravity="start"
-        android:background="#F5F6F8"
-        android:orientation="vertical"
-        android:padding="12dp"
-        android:visibility="visible">
+    private lateinit var player: ExoPlayer
+    private lateinit var playerView: PlayerView
+    private lateinit var leftDrawer: LinearLayout
+    private lateinit var bottomOverlay: LinearLayout
+    private lateinit var rvChannels: RecyclerView
+    private lateinit var groupContainer: LinearLayout
+    private lateinit var tvNumberInput: TextView
+    private lateinit var tvStreamQuality: TextView
+    private lateinit var adapter: ChannelAdapter
 
-        <HorizontalScrollView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:scrollbars="none"
-            android:layout_marginBottom="8dp">
-            <LinearLayout
-                android:id="@+id/groupContainer"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal" />
-        </HorizontalScrollView>
+    // Thay đúng link Raw file .m3u của bạn tại đây
+    private val DEFAULT_M3U_URL = "https://raw.githubusercontent.com/nguyencaocuong78-web/ATV-IPTV-Player/main/channels.m3u"
 
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/rvChannels"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:clipToPadding="false" />
-    </LinearLayout>
+    private var allChannels = listOf<Channel>()
+    private var displayedChannels = listOf<Channel>()
+    private var tabKeys = mutableListOf<String>()
+    private var currentTabIndex = 0
+    private var currentChannelIndex = 0
+    private var activeChannel: Channel? = null
 
-    <!-- 4. Menu chức năng & Thông tin kênh bên dưới (Mở khi bấm Mũi tên Trái) -->
-    <LinearLayout
-        android:id="@+id/bottomControlOverlay"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_gravity="bottom"
-        android:orientation="vertical"
-        android:padding="20dp"
-        android:visibility="gone">
+    private val favoriteUrls = mutableSetOf<String>()
+    private val numberBuffer = StringBuilder()
+    private val numberHandler = Handler(Looper.getMainLooper())
+    private var subtitleEnabled = false
 
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="52dp"
-            android:background="#D91C1F26"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingHorizontal="16dp"
-            android:layout_marginBottom="10dp">
+    private var currentResolutionText = ""
+    private var currentBitrateText = ""
+    private var currentSignalBars = 3
 
-            <Button
-                android:id="@+id/btnSubtitle"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:background="?android:attr/selectableItemBackground"
-                android:text="@string/menu_subtitle"
-                android:textColor="#FFFFFF"
-                android:textAllCaps="false" />
+    override fun onCreate(savedInstanceState: Bundle?) {
+        applySavedLocale()
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_main)
 
-            <Button
-                android:id="@+id/btnEpg"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:background="?android:attr/selectableItemBackground"
-                android:text="@string/menu_epg"
-                android:textColor="#FFFFFF"
-                android:textAllCaps="false" />
+        initViews()
+        initPlayer()
+        loadFavorites()
+        fetchChannelsFromRemote(DEFAULT_M3U_URL)
+        checkForApkUpdate()
+    }
 
-            <Button
-                android:id="@+id/btnFavorite"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                :background="?android:attr/selectableItemBackground"
-                android:text="@string/menu_favorite"
-                android:textColor="#FFFFFF"
-                android:textAllCaps="false" />
+    private fun initViews() {
+        playerView = findViewById(R.id.playerView)
+        playerView.useController = false
 
-            <Button
-                android:id="@+id/btnOptions"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:background="?android:attr/selectableItemBackground"
-                android:text="@string/menu_options"
-                android:textColor="#FFFFFF"
-                android:textAllCaps="false" />
-        </LinearLayout>
+        leftDrawer = findViewById(R.id.leftChannelDrawer)
+        bottomOverlay = findViewById(R.id.bottomControlOverlay)
+        rvChannels = findViewById(R.id.rvChannels)
+        groupContainer = findViewById(R.id.groupContainer)
+        tvNumberInput = findViewById(R.id.tvNumberInput)
+        tvStreamQuality = findViewById(R.id.tvStreamQuality)
 
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="68dp"
-            android:background="#E614171D"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingHorizontal="20dp">
+        rvChannels.layoutManager = LinearLayoutManager(this)
+        adapter = ChannelAdapter(emptyList()) { channel ->
+            playChannel(channel)
+            hideAllMenus()
+        }
+        rvChannels.adapter = adapter
 
-            <TextView
-                android:id="@+id/tvCurrentNumber"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text=""
-                android:textColor="#FFFFFF"
-                android:textSize="26sp"
-                android:textStyle="bold"
-                android:layout_marginEnd="16dp" />
+        findViewById<Button>(R.id.btnSubtitle).setOnClickListener { toggleSubtitle() }
+        findViewById<Button>(R.id.btnEpg).setOnClickListener {
+            val ch = activeChannel
+            val msg = if (ch != null) "EPG: ${ch.name} (${ch.group})" else "EPG: Đang chờ chọn kênh"
+            Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+        }
+        findViewById<Button>(R.id.btnFavorite).setOnClickListener { toggleCurrentFavorite() }
+        findViewById<Button>(R.id.btnOptions).setOnClickListener { showOptionsDialog() }
+    }
 
-            <ImageView
-                android:id="@+id/ivCurrentLogo"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:scaleType="fitCenter"
-                android:layout_marginEnd="16dp" />
+    private fun initPlayer() {
+        player = ExoPlayer.Builder(this).build()
+        playerView.player = player
 
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical">
+        player.addListener(object : Player.Listener {
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                currentSignalBars = when (playbackState) {
+                    Player.STATE_READY -> if ((player.videoFormat?.bitrate ?: 0) >= 2_500_000) 4 else 3
+                    Player.STATE_BUFFERING -> 2
+                    else -> 1
+                }
+                refreshStreamQualityLabel()
+                adapter.updateData(displayedChannels, activeChannel?.url, currentSignalBars)
+            }
 
-                <TextView
-                    android:id="@+id/tvCurrentName"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text=""
-                    android:textColor="#FFFFFF"
-                    android:textSize="18sp"
-                    android:textStyle="bold" />
+            override fun onVideoSizeChanged(videoSize: VideoSize) {
+                if (videoSize.height > 0) {
+                    currentResolutionText = "${videoSize.height}p"
+                    refreshStreamQualityLabel()
+                }
+            }
 
-                <TextView
-                    android:id="@+id/tvCurrentGroup"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text=""
-                    android:textColor="#B0BEC5"
-                    android:textSize="13sp" />
-            </LinearLayout>
+            override fun onTracksChanged(tracks: Tracks) {
+                for (group in tracks.groups) {
+                    if (group.type == C.TRACK_TYPE_VIDEO && group.isSelected) {
+                        for (i in 0 until group.length) {
+                            if (group.isTrackSelected(i)) {
+                                val format = group.getTrackFormat(i)
+                                if (format.bitrate > 0) {
+                                    val mbps = format.bitrate / 1_000_000.0
+                                    currentBitrateText = String.format(Locale.US, "%.1f Mbps", mbps)
+                                    currentSignalBars = if (format.bitrate >= 2_500_000) 4 else 3
+                                }
+                                if (format.height > 0) {
+                                    currentResolutionText = "${format.height}p"
+                                }
+                                break
+                            }
+                        }
+                    }
+                }
+                refreshStreamQualityLabel()
+                adapter.updateData(displayedChannels, activeChannel?.url, currentSignalBars)
+            }
+        })
+    }
 
-            <TextView
-                android:id="@+id/tvStreamQuality"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text=""
-                android:textColor="#FFFFFF"
-                android:textSize="14sp" />
-        </LinearLayout>
-    </LinearLayout>
+    private fun refreshStreamQualityLabel() {
+        val current = activeChannel ?: return
+        val timeNow = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
 
-</FrameLayout>
+        val parts = mutableListOf<String>()
+        if (currentBitrateText.isNotEmpty()) parts.add(currentBitrateText)
+        if (currentResolutionText.isNotEmpty()) parts.add(currentResolutionText)
+        parts.add(current.group)
+        parts.add(timeNow)
+
+        tvStreamQuality.text = "📶 " + parts.joinToString(" • ")
+    }
+
+    private fun fetchChannelsFromRemote(url: String) {
+        Toast.makeText(this, getString(R.string.updating), Toast.LENGTH_SHORT).show()
+        lifecycleScope.launch {
+            try {
+                val list = M3uParser.fetchAndParse(url)
+                if (list.isNotEmpty()) {
+                    allChannels = list
+                    buildGroupTabs()
+                    selectTabByIndex(0)
+
+                    // Tìm kênh đã mở lần trước để tự động mở lại ngay khi vào app
+                    val prefs = getSharedPreferences("atv_prefs", Context.MODE_PRIVATE)
+                    val lastUrl = prefs.getString("last_channel_url", null)
+                    val lastNumber = prefs.getInt("last_channel_number", -1)
+
+                    val channelToResume = allChannels.find { it.url == lastUrl }
+                        ?: allChannels.find { it.number == lastNumber }
+                        ?: allChannels.first()
+
+                    playChannel(channelToResume)
+                    hideAllMenus()
+                }
+            } catch (e: Exception) {
+                Toast.makeText(this@MainActivity, "Lỗi tải M3U: ${e.message}", Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
+    private fun buildGroupTabs() {
+        groupContainer.removeAllViews()
+        tabKeys.clear()
+        tabKeys.add("ALL")
+        tabKeys.add("FAV")
+
+        val dynamicGroups = allChannels
+            .map { it.group }
+            .filter { it.isNotBlank() }
+            .distinct()
+        tabKeys.addAll(dynamicGroups)
+
+        for ((idx, key) in tabKeys.withIndex()) {
+            val btn = Button(this).apply {
+                text = when (key) {
+                    "ALL" -> getString(R.string.cat_all)
+                    "FAV" -> getString(R.string.cat_fav)
+                    else -> key
+                }
+                textSize = 13f
+                isAllCaps = false
+                setTextColor(Color.BLACK)
+                setPadding(20, 6, 20, 6)
+                setOnClickListener { selectTabByIndex(idx) }
+            }
+            groupContainer.addView(btn)
+        }
+    }
+
+    private fun selectTabByIndex(index: Int) {
+        if (tabKeys.isEmpty()) return
+        currentTabIndex = ((index % tabKeys.size) + tabKeys.size) % tabKeys.size
+        val selectedKey = tabKeys[currentTabIndex]
+
+        for (i in 0 until groupContainer.childCount) {
+            val child = groupContainer.getChildAt(i)
+            child.setBackgroundColor(if (i == currentTabIndex) Color.WHITE else Color.TRANSPARENT)
+        }
+
+        displayedChannels = when (selectedKey) {
+            "ALL" -> allChannels
+            "FAV" -> allChannels.filter { favoriteUrls.contains(it.url) }
+            else -> allChannels.filter { it.group == selectedKey }
+        }
+        adapter.updateData(displayedChannels, activeChannel?.url, currentSignalBars)
+    }
+
+    private fun updateBottomChannelInfo(channel: Channel) {
+        findViewById<TextView>(R.id.tvCurrentNumber).text = String.format("%02d", channel.number)
+        findViewById<TextView>(R.id.tvCurrentName).text = channel.name
+        findViewById<TextView>(R.id.tvCurrentGroup).text = channel.group
+        val logoView = findViewById<ImageView>(R.id.ivCurrentLogo)
+        if (channel.logo.isNotBlank()) {
+            logoView.load(channel.logo) {
+                placeholder(R.drawable.app_logo)
+                error(R.drawable.app_logo)
+            }
+        } else {
+            logoView.setImageResource(R.drawable.app_logo)
+        }
+        updateFavoriteButtonText(channel)
+        refreshStreamQualityLabel()
+    }
+
+    private fun playChannel(channel: Channel) {
+        try {
+            activeChannel = channel
+            currentChannelIndex = allChannels.indexOfFirst { it.number == channel.number }.coerceAtLeast(0)
+            currentResolutionText = ""
+            currentBitrateText = ""
+            currentSignalBars = 2
+
+            // Lưu kênh đang bật để lần sau mở app tự mở đúng kênh này
+            getSharedPreferences("atv_prefs", Context.MODE_PRIVATE).edit()
+                .putString("last_channel_url", channel.url)
+                .putInt("last_channel_number", channel.number)
+                .apply()
+
+            updateBottomChannelInfo(channel)
+            adapter.updateData(displayedChannels, activeChannel?.url, currentSignalBars)
+
+            val mediaItem = MediaItem.fromUri(channel.url)
+            player.stop()
+            player.clearMediaItems()
+            player.setMediaItem(mediaItem)
+            player.prepare()
+            player.playWhenReady = true
+        } catch (e: Exception) {
+            Toast.makeText(this, "Lỗi phát kênh: ${e.message}", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun switchChannelByOffset(offset: Int) {
+        if (allChannels.isEmpty()) return
+        val newIndex = ((currentChannelIndex + offset) % allChannels.size + allChannels.size) % allChannels.size
+        playChannel(allChannels[newIndex])
+    }
+
+    private fun hideAllMenus() {
+        leftDrawer.visibility = View.GONE
+        bottomOverlay.visibility = View.GONE
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (event.action == KeyEvent.ACTION_DOWN) {
+            val keyCode = event.keyCode
+
+            // 1. Bấm phím số -> Hiện giữa màn hình và chuyển tới kênh tương ứng
+            if (keyCode in KeyEvent.KEYCODE_0..KeyEvent.KEYCODE_9) {
+                handleNumberInput(keyCode - KeyEvent.KEYCODE_0)
+                return true
+            }
+
+            // 2. Phím cứng CH+ / CH- (Tăng giảm kênh trên điều khiển TV) hoạt động mọi lúc
+            if (keyCode == KeyEvent.KEYCODE_CHANNEL_UP || keyCode == KeyEvent.KEYCODE_PAGE_UP) {
+                switchChannelByOffset(-1)
+                return true
+            }
+            if (keyCode == KeyEvent.KEYCODE_CHANNEL_DOWN || keyCode == KeyEvent.KEYCODE_PAGE_DOWN) {
+                switchChannelByOffset(1)
+                return true
+            }
+
+            // 3. Khi bảng kênh bên trái đang mở: bấm Trái / Phải để chuyển tab
+            if (leftDrawer.visibility == View.VISIBLE) {
+                if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT) {
+                    selectTabByIndex(currentTabIndex - 1)
+                    return true
+                }
+                if (keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) {
+                    selectTabByIndex(currentTabIndex + 1)
+                    return true
+                }
+            }
+
+            // 4. Khi đang xem toàn màn hình (không mở menu nào)
+            if (leftDrawer.visibility == View.GONE && bottomOverlay.visibility == View.GONE) {
+                if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER || keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) {
+                    openChannelDrawer()
+                    return true
+                }
+                if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT) {
+                    activeChannel?.let { updateBottomChannelInfo(it) }
+                    bottomOverlay.visibility = View.VISIBLE
+                    findViewById<Button>(R.id.btnSubtitle).requestFocus()
+                    return true
+                }
+                if (keyCode == KeyEvent.KEYCODE_DPAD_UP) {
+                    switchChannelByOffset(-1)
+                    return true
+                }
+                if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
+                    switchChannelByOffset(1)
+                    return true
+                }
+            }
+
+            // 5. Bấm BACK -> Đóng menu
+            if (keyCode == KeyEvent.KEYCODE_BACK) {
+                if (leftDrawer.visibility == View.VISIBLE || bottomOverlay.visibility == View.VISIBLE) {
+                    hideAllMenus()
+                    return true
+                }
+            }
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
+    private fun openChannelDrawer() {
+        bottomOverlay.visibility = View.GONE
+        leftDrawer.visibility = View.VISIBLE
+        rvChannels.requestFocus()
+        val posInDisplayed = displayedChannels.indexOfFirst { it.url == activeChannel?.url }
+        if (posInDisplayed >= 0) {
+            rvChannels.scrollToPosition(posInDisplayed)
+        }
+    }
+
+    private fun handleNumberInput(digit: Int) {
+        numberBuffer.append(digit)
+        tvNumberInput.text = numberBuffer.toString()
+        tvNumberInput.visibility = View.VISIBLE
+
+        numberHandler.removeCallbacksAndMessages(null)
+        numberHandler.postDelayed({
+            val targetNum = numberBuffer.toString().toIntOrNull()
+            numberBuffer.clear()
+            tvNumberInput.visibility = View.GONE
+
+            if (targetNum != null) {
+                val found = allChannels.find { it.number == targetNum }
+                if (found != null) {
+                    playChannel(found)
+                    hideAllMenus()
+                } else {
+                    Toast.makeText(this, getString(R.string.channel_not_found), Toast.LENGTH_SHORT).show()
+                }
+            }
+        }, 1500)
+    }
+
+    private fun toggleSubtitle() {
+        subtitleEnabled = !subtitleEnabled
+        val params = player.trackSelectionParameters.buildUpon()
+            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, !subtitleEnabled)
+            .build()
+        player.trackSelectionParameters = params
+        val btn = findViewById<Button>(R.id.btnSubtitle)
+        btn.text = if (subtitleEnabled) "Phụ đề: Bật / Sub: On" else getString(R.string.menu_subtitle)
+    }
+
+    private fun toggleCurrentFavorite() {
+        val current = activeChannel ?: return
+        if (favoriteUrls.contains(current.url)) {
+            favoriteUrls.remove(current.url)
+        } else {
+            favoriteUrls.add(current.url)
+        }
+        getSharedPreferences("atv_prefs", Context.MODE_PRIVATE)
+            .edit().putStringSet("favorites", favoriteUrls).apply()
+        updateFavoriteButtonText(current)
+
+        if (tabKeys.getOrNull(currentTabIndex) == "FAV") {
+            selectTabByIndex(currentTabIndex)
+        }
+    }
+
+    private fun updateFavoriteButtonText(channel: Channel) {
+        val isFav = favoriteUrls.contains(channel.url)
+        findViewById<Button>(R.id.btnFavorite).text =
+            if (isFav) "★ ${getString(R.string.menu_favorite)}" else "☆ ${getString(R.string.menu_favorite)}"
+    }
+
+    private fun loadFavorites() {
+        val saved = getSharedPreferences("atv_prefs", Context.MODE_PRIVATE)
+            .getStringSet("favorites", emptySet()) ?: emptySet()
+        favoriteUrls.addAll(saved)
+    }
+
+    private fun showOptionsDialog() {
+        val layout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(48, 32, 48, 32)
+        }
+
+        val btnReload = Button(this).apply {
+            text = getString(R.string.btn_reload)
+        }
+
+        val btnLang = Button(this).apply {
+            text = getString(R.string.btn_lang)
+        }
+
+        layout.addView(btnReload)
+        layout.addView(btnLang)
+
+        val dialog = AlertDialog.Builder(this)
+            .setTitle(getString(R.string.menu_options))
+            .setView(layout)
+            .create()
+
+        btnReload.setOnClickListener {
+            fetchChannelsFromRemote(DEFAULT_M3U_URL)
+            dialog.dismiss()
+        }
+
+        btnLang.setOnClickListener {
+            val currentLang = getSharedPreferences("atv_prefs", Context.MODE_PRIVATE)
+                .getString("lang", "vi")
+            val nextLang = if (currentLang == "vi") "en" else "vi"
+            getSharedPreferences("atv_prefs", Context.MODE_PRIVATE)
+                .edit().putString("lang", nextLang).apply()
+            dialog.dismiss()
+            recreate()
+        }
+
+        dialog.show()
+    }
+
+    private fun applySavedLocale() {
+        val lang = getSharedPreferences("atv_prefs", Context.MODE_PRIVATE)
+            .getString("lang", "vi") ?: "vi"
+        val locale = Locale(lang)
+        Locale.setDefault(locale)
+        val config = Configuration(resources.configuration)
+        config.setLocale(locale)
+        resources.updateConfiguration(config, resources.displayMetrics)
+    }
+
+    private fun checkForApkUpdate() {
+        val repoApiUrl = "https://api.github.com/repos/nguyencaocuong78-web/ATV-IPTV-Player/releases/latest"
+        val currentVersion = packageManager.getPackageInfo(packageName, 0).versionName ?: "1.0"
+
+        lifecycleScope.launch(Dispatchers.IO) {
+            try {
+                val client = OkHttpClient()
+                val request = Request.Builder().url(repoApiUrl).build()
+                val response = client.newCall(request).execute()
+                val body = response.body?.string() ?: return@launch
+
+                val json = JSONObject(body)
+                val latestTag = json.optString("tag_name", "").removePrefix("v").trim()
+                val cleanCurrent = currentVersion.removePrefix("v").trim()
+
+                val assets = json.optJSONArray("assets")
+                var apkDownloadUrl = ""
+                if (assets != null) {
+                    for (i in 0 until assets.length()) {
+                        val asset = assets.getJSONObject(i)
+                        val downloadUrl = asset.optString("browser_download_url", "")
+                        if (downloadUrl.endsWith(".apk", ignoreCase = true)) {
+                            apkDownloadUrl = downloadUrl
+                            break
+                        }
+                    }
+                }
+
+                if (latestTag.isNotEmpty() && latestTag != cleanCurrent && apkDownloadUrl.isNotEmpty()) {
+                    withContext(Dispatchers.Main) {
+                        AlertDialog.Builder(this@MainActivity)
+                            .setTitle("Có bản cập nhật mới ($latestTag)")
+                            .setMessage("Phiên bản hiện tại: $currentVersion\nBạn có muốn tải và cài đặt bản mới không?")
+                            .setPositiveButton("Cập nhật ngay") { _, _ ->
+                                downloadAndInstallApk(apkDownloadUrl, "ATV-IPTV-Player-$latestTag.apk")
+                            }
+                            .setNegativeButton("Để sau", null)
+                            .show()
+                    }
+                }
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    private fun downloadAndInstallApk(apkUrl: String, fileName: String) {
+        Toast.makeText(this, "Đang tải file APK về thư mục Download...", Toast.LENGTH_LONG).show()
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+            !packageManager.canRequestPackageInstalls()
+        ) {
+            Toast.makeText(this, "Vui lòng bật quyền Cài đặt ứng dụng không xác định cho app", Toast.LENGTH_LONG).show()
+            val intent = Intent(
+                Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                Uri.parse("package:$packageName")
+            )
+            startActivity(intent)
+            return
+        }
+
+        try {
+            val request = DownloadManager.Request(Uri.parse(apkUrl))
+                .setTitle(fileName)
+                .setDescription("Đang tải bản cập nhật ứng dụng")
+                .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName)
+                .setAllowedOverMetered(true)
+                .setAllowedOverRoaming(true)
+
+            val downloadManager = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+            val downloadId = downloadManager.enqueue(request)
+
+            val receiver = object : BroadcastReceiver() {
+                override fun onReceive(context: Context?, intent: Intent?) {
+                    val id = intent?.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1L)
+                    if (id == downloadId) {
+                        unregisterReceiver(this)
+                        val apkUri = downloadManager.getUriForDownloadedFile(downloadId)
+                        if (apkUri != null) {
+                            val installIntent = Intent(Intent.ACTION_VIEW).apply {
+                                setDataAndType(apkUri, "application/vnd.android.package-archive")
+                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            }
+                            startActivity(installIntent)
+                        }
+                    }
+                }
+            }
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                registerReceiver(receiver, IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE), Context.RECEIVER_NOT_EXPORTED)
+            } else {
+                registerReceiver(receiver, IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE))
+            }
+        } catch (e: Exception) {
+            Toast.makeText(this, "Lỗi tải APK: ${e.message}", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        player.pause()
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        player.release()
+    }
+}
