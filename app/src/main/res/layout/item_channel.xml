@@ -1,70 +1,65 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="56dp"
-    android:layout_marginVertical="3dp"
-    android:background="@drawable/selector_channel_item"
+    android:layout_height="wrap_content"
+    android:background="?attr/selectableItemBackground"
     android:focusable="true"
-    android:focusableInTouchMode="true"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:paddingHorizontal="10dp">
+    android:paddingHorizontal="10dp"
+    android:paddingVertical="8dp">
 
-    <!-- 1. Số thứ tự -->
     <TextView
         android:id="@+id/tvChannelNumber"
-        android:layout_width="32dp"
+        android:layout_width="36dp"
         android:layout_height="wrap_content"
         android:text="01"
-        android:textColor="#555555"
+        android:textColor="#111111"
         android:textSize="14sp"
         android:textStyle="bold" />
 
-    <!-- 2. Logo kênh -->
     <ImageView
         android:id="@+id/ivChannelLogo"
-        android:layout_width="42dp"
-        android:layout_height="30dp"
+        android:layout_width="64dp"
+        android:layout_height="32dp"
         android:layout_marginEnd="10dp"
-        android:background="#FFFFFF"
+        android:adjustViewBounds="true"
+        android:background="#F5F5F5"
+        android:contentDescription="@string/app_name"
         android:padding="2dp"
-        android:scaleType="fitCenter" />
+        android:scaleType="fitCenter"
+        android:src="@drawable/app_logo" />
 
-    <!-- 3. Tên kênh -->
     <TextView
         android:id="@+id/tvChannelName"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1"
-        android:layout_marginEnd="8dp"
         android:ellipsize="end"
         android:maxLines="1"
+        android:text="VTV1"
         android:textColor="#111111"
-        android:textSize="15sp"
-        android:textStyle="bold" />
+        android:textSize="14sp" />
 
-    <!-- 4. Cột sóng -->
     <TextView
         android:id="@+id/tvSignal"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginEnd="6dp"
-        android:letterSpacing="-0.1"
-        android:text="▂▄▆█"
-        android:textColor="#00C853"
-        android:textSize="11sp"
+        android:layout_marginHorizontal="8dp"
+        android:text="▂▄▆ "
+        android:textSize="12sp"
         android:textStyle="bold" />
 
-    <!-- 5. Vùng miền / Thể loại -->
     <TextView
         android:id="@+id/tvGroupTag"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:background="#ECEFF1"
+        android:background="#E0E0E0"
         android:maxLines="1"
         android:paddingHorizontal="6dp"
         android:paddingVertical="2dp"
-        android:textColor="#37474F"
+        android:text="Việt Nam"
+        android:textColor="#222222"
         android:textSize="11sp" />
 
 </LinearLayout>
