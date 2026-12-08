@@ -253,8 +253,10 @@ class MainActivity : AppCompatActivity() {
         findViewById<TextView>(R.id.tvCurrentName).text = channel.name
         findViewById<TextView>(R.id.tvCurrentGroup).text = channel.group
         val logoView = findViewById<ImageView>(R.id.ivCurrentLogo)
-        if (channel.logo.isNotBlank()) {
-            logoView.load(channel.logo) {
+        val cleanLogo = channel.logo.trim()
+        if (cleanLogo.isNotEmpty()) {
+            val finalLogoUrl = if (cleanLogo.startsWith("//")) "https:$cleanLogo" else cleanLogo
+            logoView.load(finalLogoUrl) {
                 placeholder(R.drawable.app_logo)
                 error(R.drawable.app_logo)
             }
