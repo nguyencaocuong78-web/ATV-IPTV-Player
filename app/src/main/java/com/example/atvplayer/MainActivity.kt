@@ -240,4 +240,460 @@ class MainActivity : AppCompatActivity() {
 
         displayedChannels = when (selectedKey) {
             "ALL" -> allChannels
-            "FAV" -> allChannels.filter { favoriteUrls.contains(it
+            "FAV" -> allChannels.filter { favoriteUrls.contains(it.url) }
+            else -> allChannels.filter { it.group == selectedKey }
+        }
+        adapter.updateData(displayedChannels, activeChannel?.url, currentSignalBars)
+    }
+
+    private fun updateBottomChannelInfo(channel: Channel) {
+        findViewById<TextView>(R.id.tvCurrentNumber).text = String.format("%02d", channel.number)
+        findViewById<TextView>(R.id.tvCurrentName).text = channel.name
+        findViewById<TextView>(R.id.tvCurrentGroup).text = channel.group
+        val logoView = findViewById<ImageView>(R.id.ivCurrentLogo)
+        logoView.scaleType = ImageView.ScaleType.FIT_CENTER
+        val cleanLogo = channel.logo.trim()
+        if (cleanLogo.isNotEmpty()) {
+            val finalLogoUrl = if (cleanLogo.startsWith("//")) "https:$cleanLogo" else cleanLogo
+            logoView.load(finalLogoUrl) {
+                placeholder(R.drawable.app_logo)
+                error(R.drawable.app_logo)
+                scale(Scale.FIT)
+            }
+        } else {
+            logoView.setImageResource(R.drawable.app_logo)
+        }
+        updateFavoriteButtonText(channel)
+        refreshStreamQualityLabel()
+    }
+
+    private fun playChannel(channel: Channel) {
+        try {
+            activeChannel = channel
+            currentChannelIndex = allChannels.indexOfFirst { it.number == channel.number }.coerceAtLeast(0)
+            currentResolutionText = ""
+            currentBitrateText = ""
+            currentSignalBars = 2
+
+            getSharedPreferences("atv_prefs", Context.MODE_PRIVATE).edit()
+                .putString("last_channel_url", channel.url)
+                .putInt("last_channel_number", channel.number)
+                .apply()
+
+            updateBottomChannelInfo(channel)
+            adapter.updateData(displayedChannels, activeChannel?.url, currentSignalBars)
+
+            val mediaItem = MediaItem.fromUri(channel.url)
+            player.stop()
+            player.clearMediaItems()
+            player.setMediaItem(mediaItem)
+            player.prepare()
+            player.playWhenReady = true
+        } catch (e: Exception) {
+            Toast.makeText(this, "Lỗi phát kênh: ${e.message}", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun switchChannelByOffset(offset: Int) {
+        if (allChannels.isEmpty()) return
+        val newIndex = ((currentChannelIndex + offset) % allChannels.size + allChannels.size) % allChannels.size
+        playChannel(allChannels[newIndex])
+    }
+
+    private fun hideAllMenus() {
+        leftDrawer.visibility = View.GONE
+        bottomOverlay.visibility = View.GONE
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (event.action == KeyEvent.ACTION_DOWN) {
+            val keyCode = event.keyCode
+
+            if (keyCode in KeyEvent.KEYCODE_0..KeyEvent.KEYCODE_9) {
+                handleNumberInput(keyCode - KeyEvent.KEYCODE_0)
+                return true
+            }
+
+            if (keyCode == KeyEvent.KEYCODE_CHANNEL_UP || keyCode == KeyEvent.KEYCODE_PAGE_UP) {
+                switchChannelByOffset(-1)
+                return true
+            }
+            if (keyCode == KeyEvent.KEYCODE_CHANNEL_DOWN || keyCode == KeyEvent.KEYCODE_PAGE_DOWN) {
+                switchChannelByOffset(1)
+                return true
+            }
+
+            if (leftDrawer.visibility == View.VISIBLE) {
+                if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT) {
+                    selectTabByIndex(currentTabIndex - 1)
+                    return true
+                }
+                if (keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) {
+                    selectTabByIndex(currentTabIndex + 1)
+                    return true
+                }
+            }
+
+            if (leftDrawer.visibility == View.GONE && bottomOverlay.visibility == View.GONE) {
+                if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER ||
+                    keyCode == KeyEvent.KEYCODE_ENTER ||
+                    keyCode == KeyEvent.KEYCODE_DPAD_RIGHT
+                ) {
+                    openChannelDrawer()
+                    return true
+                }
+                if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT) {
+                    activeChannel?.let { updateBottomChannelInfo(it) }
+                    bottomOverlay.visibility = View.VISIBLE
+                    findViewById<Button>(R.id.btnSubtitle).requestFocus()
+                    return true
+                }
+                if (keyCode == KeyEvent.KEYCODE_DPAD_UP) {
+                    switchChannelByOffset(-1)
+                    return true
+                }
+                if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
+                    switchChannelByOffset(1)
+                    return true
+                }
+            }
+
+            if (keyCode == KeyEvent.KEYCODE_BACK) {
+                if (leftDrawer.visibility == View.VISIBLE || bottomOverlay.visibility == View.VISIBLE) {
+                    hideAllMenus()
+                    return true
+                }
+            }
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
+    private fun openChannelDrawer() {
+        bottomOverlay.visibility = View.GONE
+        leftDrawer.visibility = View.VISIBLE
+        rvChannels.requestFocus()
+        val posInDisplayed = displayedChannels.indexOfFirst { it.url == activeChannel?.url }
+        if (posInDisplayed >= 0) {
+            rvChannels.scrollToPosition(posInDisplayed)
+        }
+    }
+
+    private fun handleNumberInput(digit: Int) {
+        numberBuffer.append(digit)
+        tvNumberInput.text = numberBuffer.toString()
+        tvNumberInput.visibility = View.VISIBLE
+
+        numberHandler.removeCallbacksAndMessages(null)
+        numberHandler.postDelayed({
+            val targetNum = numberBuffer.toString().toIntOrNull()
+            numberBuffer.clear()
+            tvNumberInput.visibility = View.GONE
+
+            if (targetNum != null) {
+                val found = allChannels.find { it.number == targetNum }
+                if (found != null) {
+                    playChannel(found)
+                    hideAllMenus()
+                } else {
+                    Toast.makeText(this, getString(R.string.channel_not_found), Toast.LENGTH_SHORT).show()
+                }
+            }
+        }, 1500)
+    }
+
+    private fun toggleSubtitle() {
+        subtitleEnabled = !subtitleEnabled
+        val params = player.trackSelectionParameters.buildUpon()
+            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, !subtitleEnabled)
+            .build()
+        player.trackSelectionParameters = params
+        val btn = findViewById<Button>(R.id.btnSubtitle)
+        btn.text = if (subtitleEnabled) "Phụ đề: Bật / Sub: On" else getString(R.string.menu_subtitle)
+    }
+
+    private fun toggleCurrentFavorite() {
+        val current = activeChannel ?: return
+        if (favoriteUrls.contains(current.url)) {
+            favoriteUrls.remove(current.url)
+        } else {
+            favoriteUrls.add(current.url)
+        }
+        getSharedPreferences("atv_prefs", Context.MODE_PRIVATE)
+            .edit().putStringSet("favorites", favoriteUrls).apply()
+        updateFavoriteButtonText(current)
+
+        if (tabKeys.getOrNull(currentTabIndex) == "FAV") {
+            selectTabByIndex(currentTabIndex)
+        }
+    }
+
+    private fun updateFavoriteButtonText(channel: Channel) {
+        val isFav = favoriteUrls.contains(channel.url)
+        findViewById<Button>(R.id.btnFavorite).text =
+            if (isFav) "★ ${getString(R.string.menu_favorite)}" else "☆ ${getString(R.string.menu_favorite)}"
+    }
+
+    private fun loadFavorites() {
+        val saved = getSharedPreferences("atv_prefs", Context.MODE_PRIVATE)
+            .getStringSet("favorites", emptySet()) ?: emptySet()
+        favoriteUrls.addAll(saved)
+    }
+
+    private fun showOptionsDialog() {
+        val layout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(48, 32, 48, 32)
+        }
+
+        val btnReload = Button(this).apply {
+            text = getString(R.string.btn_reload)
+        }
+
+        val btnLang = Button(this).apply {
+            text = getString(R.string.btn_lang)
+        }
+
+        layout.addView(btnReload)
+        layout.addView(btnLang)
+
+        val dialog = AlertDialog.Builder(this)
+            .setTitle(getString(R.string.menu_options))
+            .setView(layout)
+            .create()
+
+        btnReload.setOnClickListener {
+            fetchChannelsFromRemote(DEFAULT_M3U_URL)
+            dialog.dismiss()
+        }
+
+        btnLang.setOnClickListener {
+            val currentLang = getSharedPreferences("atv_prefs", Context.MODE_PRIVATE)
+                .getString("lang", "vi")
+            val nextLang = if (currentLang == "vi") "en" else "vi"
+            getSharedPreferences("atv_prefs", Context.MODE_PRIVATE)
+                .edit().putString("lang", nextLang).apply()
+            dialog.dismiss()
+            recreate()
+        }
+
+        dialog.show()
+    }
+
+    private fun applySavedLocale() {
+        val lang = getSharedPreferences("atv_prefs", Context.MODE_PRIVATE)
+            .getString("lang", "vi") ?: "vi"
+        val locale = Locale(lang)
+        Locale.setDefault(locale)
+        val config = Configuration(resources.configuration)
+        config.setLocale(locale)
+        resources.updateConfiguration(config, resources.displayMetrics)
+    }
+
+    private fun checkForApkUpdate() {
+        val repoApiUrl =
+            "https://api.github.com/repos/nguyencaocuong78-web/ATV-IPTV-Player/releases/latest"
+        val currentVersion = packageManager.getPackageInfo(packageName, 0).versionName ?: "1.0"
+
+        lifecycleScope.launch(Dispatchers.IO) {
+            try {
+                val client = OkHttpClient()
+                val request = Request.Builder()
+                    .url(repoApiUrl)
+                    .header("Accept", "application/vnd.github+json")
+                    .build()
+                val response = client.newCall(request).execute()
+                if (!response.isSuccessful) {
+                    withContext(Dispatchers.Main) {
+                        Toast.makeText(
+                            this@MainActivity,
+                            "Không lấy được Release mới (HTTP ${response.code})",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                    return@launch
+                }
+
+                val body = response.body?.string() ?: return@launch
+                val json = JSONObject(body)
+                val latestTag = json.optString("tag_name", "").removePrefix("v").trim()
+                val cleanCurrent = currentVersion.removePrefix("v").trim()
+
+                val assets = json.optJSONArray("assets")
+                var apkDownloadUrl = ""
+                if (assets != null) {
+                    for (i in 0 until assets.length()) {
+                        val asset = assets.getJSONObject(i)
+                        val downloadUrl = asset.optString("browser_download_url", "")
+                        if (downloadUrl.endsWith(".apk", ignoreCase = true)) {
+                            apkDownloadUrl = downloadUrl
+                            break
+                        }
+                    }
+                }
+
+                if (latestTag.isNotEmpty() && latestTag != cleanCurrent && apkDownloadUrl.isNotEmpty()) {
+                    withContext(Dispatchers.Main) {
+                        AlertDialog.Builder(this@MainActivity)
+                            .setTitle("Có bản cập nhật mới ($latestTag)")
+                            .setMessage("Phiên bản hiện tại: $currentVersion\nBạn có muốn tải và cài đặt bản mới không?")
+                            .setPositiveButton("Cập nhật ngay") { _, _ ->
+                                downloadAndInstallApk(apkDownloadUrl, "ATV-IPTV-Player-$latestTag.apk")
+                            }
+                            .setNegativeButton("Để sau", null)
+                            .show()
+                    }
+                }
+            } catch (e: Exception) {
+                withContext(Dispatchers.Main) {
+                    Toast.makeText(
+                        this@MainActivity,
+                        "Lỗi kiểm tra cập nhật: ${e.message}",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
+        }
+    }
+
+    private fun downloadAndInstallApk(apkUrl: String, fileName: String) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+            !packageManager.canRequestPackageInstalls()
+        ) {
+            Toast.makeText(
+                this,
+                "Vui lòng bật quyền Cài đặt ứng dụng không xác định cho app",
+                Toast.LENGTH_LONG
+            ).show()
+            val intent = Intent(
+                Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                Uri.parse("package:$packageName")
+            )
+            startActivity(intent)
+            return
+        }
+
+        val targetDir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
+        if (targetDir == null) {
+            Toast.makeText(this, "Không truy cập được thư mục lưu trữ của app", Toast.LENGTH_LONG).show()
+            return
+        }
+        if (!targetDir.exists()) {
+            targetDir.mkdirs()
+        }
+
+        val apkFile = File(targetDir, fileName)
+        if (apkFile.exists()) {
+            apkFile.delete()
+        }
+
+        Toast.makeText(this, "Đang tải bản cập nhật...", Toast.LENGTH_SHORT).show()
+
+        lifecycleScope.launch(Dispatchers.IO) {
+            try {
+                val client = OkHttpClient.Builder()
+                    .followRedirects(true)
+                    .followSslRedirects(true)
+                    .build()
+                val request = Request.Builder().url(apkUrl).build()
+                val response = client.newCall(request).execute()
+                val responseBody = response.body
+
+                if (!response.isSuccessful || responseBody == null) {
+                    withContext(Dispatchers.Main) {
+                        Toast.makeText(
+                            this@MainActivity,
+                            "Tải APK thất bại (HTTP ${response.code})",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                    return@launch
+                }
+
+                responseBody.byteStream().use { input ->
+                    apkFile.outputStream().use { output ->
+                        input.copyTo(output)
+                    }
+                }
+
+                if (!apkFile.exists() || apkFile.length() < 100_000L) {
+                    withContext(Dispatchers.Main) {
+                        Toast.makeText(
+                            this@MainActivity,
+                            "File APK tải về bị lỗi hoặc rỗng",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                    return@launch
+                }
+
+                withContext(Dispatchers.Main) {
+                    launchApkInstaller(apkFile)
+                }
+            } catch (e: Exception) {
+                withContext(Dispatchers.Main) {
+                    Toast.makeText(
+                        this@MainActivity,
+                        "Lỗi tải APK: ${e.message}",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            }
+        }
+    }
+
+    private fun launchApkInstaller(apkFile: File) {
+        try {
+            val apkUri: Uri = FileProvider.getUriForFile(
+                this,
+                "${packageName}.provider",
+                apkFile
+            )
+
+            val installIntent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(apkUri, "application/vnd.android.package-archive")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+
+            val resolvedActivities = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                packageManager.queryIntentActivities(
+                    installIntent,
+                    PackageManager.ResolveInfoFlags.of(PackageManager.MATCH_DEFAULT_ONLY.toLong())
+                )
+            } else {
+                @Suppress("DEPRECATION")
+                packageManager.queryIntentActivities(installIntent, PackageManager.MATCH_DEFAULT_ONLY)
+            }
+
+            for (resolveInfo in resolvedActivities) {
+                val targetPackage = resolveInfo.activityInfo.packageName
+                grantUriPermission(
+                    targetPackage,
+                    apkUri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+            }
+
+            startActivity(installIntent)
+        } catch (e: Exception) {
+            AlertDialog.Builder(this)
+                .setTitle("Đã tải xong file cập nhật")
+                .setMessage("Không tự mở được trình cài đặt (${e.message}).\nFile lưu tại:\n${apkFile.absolutePath}")
+                .setPositiveButton("Thử mở lại") { _, _ ->
+                    launchApkInstaller(apkFile)
+                }
+                .setNegativeButton("Đóng", null)
+                .show()
+        }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        player.pause()
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        player.release()
+    }
+}
