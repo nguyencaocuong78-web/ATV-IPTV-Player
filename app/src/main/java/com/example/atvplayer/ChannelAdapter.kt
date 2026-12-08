@@ -37,7 +37,7 @@ class ChannelAdapter(
         holder.tvName.text = channel.name
         holder.tvGroupTag.text = channel.group
 
-        holder.ivLogo.scaleType = ImageView.ScaleType.fitCenter
+        holder.ivLogo.scaleType = ImageView.ScaleType.FIT_CENTER
         val cleanLogo = channel.logo.trim()
         if (cleanLogo.isNotEmpty()) {
             val finalLogoUrl = if (cleanLogo.startsWith("//")) "https:$cleanLogo" else cleanLogo
