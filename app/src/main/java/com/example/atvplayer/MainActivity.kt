@@ -6,6 +6,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.Color
 import android.net.Uri
@@ -19,6 +20,7 @@ import android.view.KeyEvent
 import android.view.View
 import android.widget.*
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.FileProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -36,6 +38,7 @@ import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
+import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -52,8 +55,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tvStreamQuality: TextView
     private lateinit var adapter: ChannelAdapter
 
-    // Thay đúng link Raw file .m3u của bạn tại đây
-    private val DEFAULT_M3U_URL = "https://raw.githubusercontent.com/nguyencaocuong78-web/ATV-IPTV-Player/main/channels.m3u"
+    private val DEFAULT_M3U_URL =
+        "https://raw.githubusercontent.com/nguyencaocuong78-web/ATV-IPTV-Player/main/channels.m3u"
 
     private var allChannels = listOf<Channel>()
     private var displayedChannels = listOf<Channel>()
@@ -181,7 +184,6 @@ class MainActivity : AppCompatActivity() {
                     buildGroupTabs()
                     selectTabByIndex(0)
 
-                    // Tìm kênh đã mở lần trước để tự động mở lại ngay khi vào app
                     val prefs = getSharedPreferences("atv_prefs", Context.MODE_PRIVATE)
                     val lastUrl = prefs.getString("last_channel_url", null)
                     val lastNumber = prefs.getInt("last_channel_number", -1)
@@ -271,7 +273,6 @@ class MainActivity : AppCompatActivity() {
             currentBitrateText = ""
             currentSignalBars = 2
 
-            // Lưu kênh đang bật để lần sau mở app tự mở đúng kênh này
             getSharedPreferences("atv_prefs", Context.MODE_PRIVATE).edit()
                 .putString("last_channel_url", channel.url)
                 .putInt("last_channel_number", channel.number)
@@ -306,13 +307,11 @@ class MainActivity : AppCompatActivity() {
         if (event.action == KeyEvent.ACTION_DOWN) {
             val keyCode = event.keyCode
 
-            // 1. Bấm phím số -> Hiện giữa màn hình và chuyển tới kênh tương ứng
             if (keyCode in KeyEvent.KEYCODE_0..KeyEvent.KEYCODE_9) {
                 handleNumberInput(keyCode - KeyEvent.KEYCODE_0)
                 return true
             }
 
-            // 2. Phím cứng CH+ / CH- (Tăng giảm kênh trên điều khiển TV) hoạt động mọi lúc
             if (keyCode == KeyEvent.KEYCODE_CHANNEL_UP || keyCode == KeyEvent.KEYCODE_PAGE_UP) {
                 switchChannelByOffset(-1)
                 return true
@@ -322,7 +321,6 @@ class MainActivity : AppCompatActivity() {
                 return true
             }
 
-            // 3. Khi bảng kênh bên trái đang mở: bấm Trái / Phải để chuyển tab
             if (leftDrawer.visibility == View.VISIBLE) {
                 if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT) {
                     selectTabByIndex(currentTabIndex - 1)
@@ -334,9 +332,11 @@ class MainActivity : AppCompatActivity() {
                 }
             }
 
-            // 4. Khi đang xem toàn màn hình (không mở menu nào)
             if (leftDrawer.visibility == View.GONE && bottomOverlay.visibility == View.GONE) {
-                if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER || keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) {
+                if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER ||
+                    keyCode == KeyEvent.KEYCODE_ENTER ||
+                    keyCode == KeyEvent.KEYCODE_DPAD_RIGHT
+                ) {
                     openChannelDrawer()
                     return true
                 }
@@ -356,7 +356,6 @@ class MainActivity : AppCompatActivity() {
                 }
             }
 
-            // 5. Bấm BACK -> Đóng menu
             if (keyCode == KeyEvent.KEYCODE_BACK) {
                 if (leftDrawer.visibility == View.VISIBLE || bottomOverlay.visibility == View.VISIBLE) {
                     hideAllMenus()
@@ -489,16 +488,30 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun checkForApkUpdate() {
-        val repoApiUrl = "https://api.github.com/repos/nguyencaocuong78-web/ATV-IPTV-Player/releases/latest"
+        val repoApiUrl =
+            "https://api.github.com/repos/nguyencaocuong78-web/ATV-IPTV-Player/releases/latest"
         val currentVersion = packageManager.getPackageInfo(packageName, 0).versionName ?: "1.0"
 
         lifecycleScope.launch(Dispatchers.IO) {
             try {
                 val client = OkHttpClient()
-                val request = Request.Builder().url(repoApiUrl).build()
+                val request = Request.Builder()
+                    .url(repoApiUrl)
+                    .header("Accept", "application/vnd.github+json")
+                    .build()
                 val response = client.newCall(request).execute()
-                val body = response.body?.string() ?: return@launch
+                if (!response.isSuccessful) {
+                    withContext(Dispatchers.Main) {
+                        Toast.makeText(
+                            this@MainActivity,
+                            "Không lấy được Release mới (HTTP ${response.code})",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                    return@launch
+                }
 
+                val body = response.body?.string() ?: return@launch
                 val json = JSONObject(body)
                 val latestTag = json.optString("tag_name", "").removePrefix("v").trim()
                 val cleanCurrent = currentVersion.removePrefix("v").trim()
@@ -528,18 +541,27 @@ class MainActivity : AppCompatActivity() {
                             .show()
                     }
                 }
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                withContext(Dispatchers.Main) {
+                    Toast.makeText(
+                        this@MainActivity,
+                        "Lỗi kiểm tra cập nhật: ${e.message}",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
             }
         }
     }
 
     private fun downloadAndInstallApk(apkUrl: String, fileName: String) {
-        Toast.makeText(this, "Đang tải file APK về thư mục Download...", Toast.LENGTH_LONG).show()
-
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
             !packageManager.canRequestPackageInstalls()
         ) {
-            Toast.makeText(this, "Vui lòng bật quyền Cài đặt ứng dụng không xác định cho app", Toast.LENGTH_LONG).show()
+            Toast.makeText(
+                this,
+                "Vui lòng bật quyền Cài đặt ứng dụng không xác định cho app",
+                Toast.LENGTH_LONG
+            ).show()
             val intent = Intent(
                 Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
                 Uri.parse("package:$packageName")
@@ -548,101 +570,118 @@ class MainActivity : AppCompatActivity() {
             return
         }
 
-        try {
-            val request = DownloadManager.Request(Uri.parse(apkUrl))
-                .setTitle(fileName)
-                .setDescription("Đang tải bản cập nhật ứng dụng")
-                .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-                .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName)
-                .setAllowedOverMetered(true)
-                .setAllowedOverRoaming(true)
+        val targetDir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
+        if (targetDir == null) {
+            Toast.makeText(this, "Không truy cập được thư mục lưu trữ của app", Toast.LENGTH_LONG).show()
+            return
+        }
+        if (!targetDir.exists()) {
+            targetDir.mkdirs()
+        }
 
-            val downloadManager = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
-            val downloadId = downloadManager.enqueue(request)
+        val apkFile = File(targetDir, fileName)
+        if (apkFile.exists()) {
+            apkFile.delete()
+        }
 
-            val receiver = object : BroadcastReceiver() {
-                override fun onReceive(context: Context?, intent: Intent?) {
-                    val id = intent?.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1L)
-                    if (id == downloadId) {val receiver = object : BroadcastReceiver() {
-    override fun onReceive(context: Context?, intent: Intent?) {
-        val id = intent?.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1L)
-        if (id == downloadId) {
+        Toast.makeText(this, "Đang tải bản cập nhật...", Toast.LENGTH_SHORT).show()
+
+        lifecycleScope.launch(Dispatchers.IO) {
             try {
-                unregisterReceiver(this)
-            } catch (_: Exception) {
-            }
+                val client = OkHttpClient.Builder()
+                    .followRedirects(true)
+                    .followSslRedirects(true)
+                    .build()
+                val request = Request.Builder().url(apkUrl).build()
+                val response = client.newCall(request).execute()
+                val responseBody = response.body
 
-            try {
-                val query = DownloadManager.Query().setFilterById(downloadId)
-                val cursor = downloadManager.query(query)
-                var status = -1
-                if (cursor != null && cursor.moveToFirst()) {
-                    val colStatus = cursor.getColumnIndex(DownloadManager.COLUMN_STATUS)
-                    if (colStatus >= 0) {
-                        status = cursor.getInt(colStatus)
+                if (!response.isSuccessful || responseBody == null) {
+                    withContext(Dispatchers.Main) {
+                        Toast.makeText(
+                            this@MainActivity,
+                            "Tải APK thất bại (HTTP ${response.code})",
+                            Toast.LENGTH_LONG
+                        ).show()
                     }
-                    cursor.close()
+                    return@launch
                 }
 
-                if (status != DownloadManager.STATUS_SUCCESSFUL) {
-                    Toast.makeText(
-                        this@MainActivity,
-                        "Tải APK chưa thành công (mã trạng thái: $status)",
-                        Toast.LENGTH_LONG
-                    ).show()
-                    return
+                responseBody.byteStream().use { input ->
+                    apkFile.outputStream().use { output ->
+                        input.copyTo(output)
+                    }
                 }
 
-                val apkUri: Uri? = downloadManager.getUriForDownloadedFile(downloadId)
-                if (apkUri == null) {
-                    Toast.makeText(
-                        this@MainActivity,
-                        "Đã tải xong vào Download nhưng không lấy được địa chỉ file",
-                        Toast.LENGTH_LONG
-                    ).show()
-                    return
+                if (!apkFile.exists() || apkFile.length() < 100_000L) {
+                    withContext(Dispatchers.Main) {
+                        Toast.makeText(
+                            this@MainActivity,
+                            "File APK tải về bị lỗi hoặc rỗng",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                    return@launch
                 }
 
-                Toast.makeText(
-                    this@MainActivity,
-                    "Đã tải xong, đang mở trình cài đặt...",
-                    Toast.LENGTH_SHORT
-                ).show()
-
-                val installIntent = Intent(Intent.ACTION_VIEW).apply {
-                    setDataAndType(apkUri, "application/vnd.android.package-archive")
-                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                withContext(Dispatchers.Main) {
+                    launchApkInstaller(apkFile)
                 }
-                startActivity(installIntent)
             } catch (e: Exception) {
-                Toast.makeText(
-                    this@MainActivity,
-                    "Không mở được trình cài đặt: ${e.message}",
-                    Toast.LENGTH_LONG
-                ).show()
+                withContext(Dispatchers.Main) {
+                    Toast.makeText(
+                        this@MainActivity,
+                        "Lỗi tải APK: ${e.message}",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
             }
         }
     }
-}
-                    }
-                }
+
+    private fun launchApkInstaller(apkFile: File) {
+        try {
+            val apkUri: Uri = FileProvider.getUriForFile(
+                this,
+                "${packageName}.provider",
+                apkFile
+            )
+
+            val installIntent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(apkUri, "application/vnd.android.package-archive")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
 
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                registerReceiver(
-                    receiver,
-                    IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE),
-                    Context.RECEIVER_NOT_EXPORTED
+            val resolvedActivities = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                packageManager.queryIntentActivities(
+                    installIntent,
+                    PackageManager.ResolveInfoFlags.of(PackageManager.MATCH_DEFAULT_ONLY.toLong())
                 )
             } else {
-                registerReceiver(
-                    receiver,
-                    IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE)
+                @Suppress("DEPRECATION")
+                packageManager.queryIntentActivities(installIntent, PackageManager.MATCH_DEFAULT_ONLY)
+            }
+
+            for (resolveInfo in resolvedActivities) {
+                val targetPackage = resolveInfo.activityInfo.packageName
+                grantUriPermission(
+                    targetPackage,
+                    apkUri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION
                 )
             }
+
+            startActivity(installIntent)
         } catch (e: Exception) {
-            Toast.makeText(this, "Lỗi tải APK: ${e.message}", Toast.LENGTH_LONG).show()
+            AlertDialog.Builder(this)
+                .setTitle("Đã tải xong file cập nhật")
+                .setMessage("Không tự mở được trình cài đặt (${e.message}).\nFile lưu tại:\n${apkFile.absolutePath}")
+                .setPositiveButton("Thử mở lại") { _, _ ->
+                    launchApkInstaller(apkFile)
+                }
+                .setNegativeButton("Đóng", null)
+                .show()
         }
     }
 
