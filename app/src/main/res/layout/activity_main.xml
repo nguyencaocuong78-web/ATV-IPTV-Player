@@ -11,25 +11,24 @@
         android:layout_height="match_parent"
         android:focusable="false" />
 
-    <!-- 2. Hiển thị số kênh khi bấm phím số trên Remote -->
+    <!-- 2. Hiển thị số kênh ở CHÍNH GIỮA màn hình khi bấm phím số -->
     <TextView
         android:id="@+id/tvNumberInput"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_gravity="top|end"
-        android:layout_margin="32dp"
-        android:background="#CC1E1E1E"
-        android:paddingHorizontal="24dp"
-        android:paddingVertical="10dp"
+        android:layout_gravity="center"
+        android:background="#CC14171D"
+        android:paddingHorizontal="36dp"
+        android:paddingVertical="18dp"
         android:textColor="#00E676"
-        android:textSize="36sp"
+        android:textSize="54sp"
         android:textStyle="bold"
         android:visibility="gone" />
 
-    <!-- 3. Bảng Danh sách kênh bên trái (Mở khi bật app, bấm OK hoặc Mũi tên Phải) -->
+    <!-- 3. Bảng Danh sách kênh bên trái -->
     <LinearLayout
         android:id="@+id/leftChannelDrawer"
-        android:layout_width="380dp"
+        android:layout_width="420dp"
         android:layout_height="match_parent"
         android:layout_gravity="start"
         android:background="#F5F6F8"
@@ -37,7 +36,6 @@
         android:padding="12dp"
         android:visibility="visible">
 
-        <!-- Thanh nhóm kênh ngang (Tất cả, VIP, Tokyo...) -->
         <HorizontalScrollView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -50,7 +48,6 @@
                 android:orientation="horizontal" />
         </HorizontalScrollView>
 
-        <!-- Danh sách kênh dọc -->
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/rvChannels"
             android:layout_width="match_parent"
@@ -68,7 +65,6 @@
         android:padding="20dp"
         android:visibility="gone">
 
-        <!-- Hàng 4 nút chức năng giống hình mẫu 2 -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="52dp"
@@ -103,7 +99,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:background="?android:attr/selectableItemBackground"
+                :background="?android:attr/selectableItemBackground"
                 android:text="@string/menu_favorite"
                 android:textColor="#FFFFFF"
                 android:textAllCaps="false" />
@@ -119,7 +115,6 @@
                 android:textAllCaps="false" />
         </LinearLayout>
 
-        <!-- Thanh thông tin kênh đang phát -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="68dp"
@@ -132,7 +127,7 @@
                 android:id="@+id/tvCurrentNumber"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="01"
+                android:text=""
                 android:textColor="#FFFFFF"
                 android:textSize="26sp"
                 android:textStyle="bold"
@@ -155,7 +150,7 @@
                     android:id="@+id/tvCurrentName"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="NHK General"
+                    android:text=""
                     android:textColor="#FFFFFF"
                     android:textSize="18sp"
                     android:textStyle="bold" />
@@ -164,7 +159,7 @@
                     android:id="@+id/tvCurrentGroup"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Live HD • Direct Stream"
+                    android:text=""
                     android:textColor="#B0BEC5"
                     android:textSize="13sp" />
             </LinearLayout>
@@ -173,8 +168,8 @@
                 android:id="@+id/tvStreamQuality"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="📶 HD • Live"
-                android:textColor="#00E676"
+                android:text=""
+                android:textColor="#FFFFFF"
                 android:textSize="14sp" />
         </LinearLayout>
     </LinearLayout>
