@@ -38,13 +38,25 @@ object M3uParser {
         var rawGroup = ""
         var index = 1
 
-        val logoRegex = Regex("""tvg-logo\s*=\s*["']([^"']+)["']""", RegexOption.IGNORE_CASE)
+        val logoAttrRegexes = listOf(
+            Regex("""tvg-logo\s*=\s*["']([^"']*)["']""", RegexOption.IGNORE_CASE),
+            Regex("""tvg-icon\s*=\s*["']([^"']*)["']""", RegexOption.IGNORE_CASE),
+            Regex("""\blogo\s*=\s*["']([^"']*)["']""", RegexOption.IGNORE_CASE)
+        )
         val groupRegex = Regex("""group-title\s*=\s*["']([^"']*)["']""", RegexOption.IGNORE_CASE)
 
         for (rawLine in lines) {
             val line = rawLine.trim()
             if (line.startsWith("#EXTINF:", ignoreCase = true)) {
-                currentLogo = logoRegex.find(line)?.groupValues?.get(1)?.trim() ?: ""
+                var extractedLogo = ""
+                for (regex in logoAttrRegexes) {
+                    val match = regex.find(line)?.groupValues?.get(1)?.trim().orEmpty()
+                    if (match.isNotEmpty()) {
+                        extractedLogo = normalizeLogoUrl(match)
+                        break
+                    }
+                }
+                currentLogo = extractedLogo
                 rawGroup = groupRegex.find(line)?.groupValues?.get(1)?.trim() ?: ""
                 currentName = line.substringAfterLast(",").trim()
             } else if (line.isNotEmpty() && !line.startsWith("#")) {
@@ -67,26 +79,29 @@ object M3uParser {
         return channels
     }
 
+    private fun normalizeLogoUrl(rawUrl: String): String {
+        val cleaned = rawUrl.trim()
+        if (cleaned.isEmpty()) return ""
+        return if (cleaned.startsWith("//")) "https:$cleaned" else cleaned
+    }
+
     private fun detectCategoryOrRegion(rawGroup: String, name: String, url: String): String {
         val cleanGroup = rawGroup.trim()
         val groupLower = cleanGroup.lowercase(Locale.ROOT)
         val nameAndGroup = "$cleanGroup $name".lowercase(Locale.ROOT)
         val fullSource = "$cleanGroup $name $url".lowercase(Locale.ROOT)
 
-        // Chuẩn hóa nếu group-title trong file M3U ghi tiếng Anh hoặc viết tắt
         if (groupLower in listOf("japan", "jp", "japanese", "nhật", "nhật bản")) return "Nhật Bản"
         if (groupLower in listOf("korea", "south korea", "korean", "hàn", "hàn quốc")) return "Hàn Quốc"
         if (groupLower in listOf("china", "chinese", "trung", "trung quốc", "hong kong", "taiwan")) return "Trung Quốc"
         if (groupLower in listOf("vietnam", "viet nam", "việt", "việt nam")) return "Việt Nam"
 
-        // Nếu file M3U đã phân nhóm sẵn (khác rỗng và không phải General/Other/Undefined) thì giữ nguyên tên nhóm đó
         if (cleanGroup.isNotEmpty() &&
             groupLower !in listOf("general", "other", "others", "uncategorized", "undefined", "all", "tv", "live")
         ) {
             return cleanGroup
         }
 
-        // Nhận diện kênh Nhật Bản (kiểm tra cả tên kênh, group và tên miền .jp / từ khóa đài Nhật)
         val japanKeywords = listOf(
             "nhk", "nippon", "ntv", "fuji", "tbs", "asahi", "tv tokyo", "tokyo mx",
             "bs1", "bs2", "bs4", "bs5", "bs6", "bs7", "bs8", "bs11", "bs12", "bs-tbs", "bs fuji", "bs asahi",
@@ -97,7 +112,6 @@ object M3uParser {
             return "Nhật Bản"
         }
 
-        // Nhận diện kênh Hàn Quốc (chỉ khớp từ khóa đài Hàn rõ ràng, tránh khớp nhầm chữ "kr" trong link bất kỳ)
         val koreaKeywords = listOf(
             "kbs1", "kbs2", "kbs world", "kbs ", "mbc ", "sbs ", "jtbc", "tvn", "ytn", "mbn", "chosun", "arirang", "korea", "korean", "hàn quốc"
         )
@@ -105,7 +119,6 @@ object M3uParser {
             return "Hàn Quốc"
         }
 
-        // Nhận diện kênh Trung Quốc
         val chinaKeywords = listOf(
             "cctv", "cgtn", "hunan", "zhejiang", "jiangsu", "dragon tv", "phoenix", "tvb", "china", "chinese", "trung quốc", "đài loan"
         )
@@ -113,7 +126,6 @@ object M3uParser {
             return "Trung Quốc"
         }
 
-        // Nhận diện kênh Việt Nam
         val vietnamKeywords = listOf(
             "vtv", "htv", "thvl", "vtc", "vtvcab", "antv", "qpvn", "quochoi", "hanoi", "vietnam", "việt nam"
         )
@@ -121,7 +133,6 @@ object M3uParser {
             return "Việt Nam"
         }
 
-        // Nhận diện theo thể loại nếu không thuộc quốc gia trên
         return when {
             listOf("sport", "thể thao", "football", "soccer", "espn", "fox sports", "bein").any { nameAndGroup.contains(it) } -> "Thể thao"
             listOf("news", "tin tức", "cnn", "bbc", "cnbc", "bloomberg", "al jazeera").any { nameAndGroup.contains(it) } -> "Tin tức"
