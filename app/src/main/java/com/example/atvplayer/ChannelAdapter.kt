@@ -8,6 +8,7 @@ import android.widget.ImageView
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 import coil.load
+import coil.size.Scale
 
 class ChannelAdapter(
     private var items: List<Channel>,
@@ -36,12 +37,14 @@ class ChannelAdapter(
         holder.tvName.text = channel.name
         holder.tvGroupTag.text = channel.group
 
+        holder.ivLogo.scaleType = ImageView.ScaleType.fitCenter
         val cleanLogo = channel.logo.trim()
         if (cleanLogo.isNotEmpty()) {
             val finalLogoUrl = if (cleanLogo.startsWith("//")) "https:$cleanLogo" else cleanLogo
             holder.ivLogo.load(finalLogoUrl) {
                 placeholder(R.drawable.app_logo)
                 error(R.drawable.app_logo)
+                scale(Scale.FIT)
             }
         } else {
             holder.ivLogo.setImageResource(R.drawable.app_logo)
