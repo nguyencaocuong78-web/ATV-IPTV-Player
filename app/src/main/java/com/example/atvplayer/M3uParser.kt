@@ -15,10 +15,16 @@ data class Channel(
 )
 
 object M3uParser {
-    private val client = OkHttpClient()
+    private val client = OkHttpClient.Builder()
+        .followRedirects(true)
+        .followSslRedirects(true)
+        .build()
 
     suspend fun fetchAndParse(m3uUrl: String): List<Channel> = withContext(Dispatchers.IO) {
-        val request = Request.Builder().url(m3uUrl).build()
+        val request = Request.Builder()
+            .url(m3uUrl)
+            .header("User-Agent", "Mozilla/5.0")
+            .build()
         val response = client.newCall(request).execute()
         val body = response.body?.string() ?: return@withContext emptyList()
         parseM3uText(body)
@@ -32,14 +38,17 @@ object M3uParser {
         var rawGroup = ""
         var index = 1
 
+        val logoRegex = Regex("""tvg-logo\s*=\s*["']([^"']+)["']""", RegexOption.IGNORE_CASE)
+        val groupRegex = Regex("""group-title\s*=\s*["']([^"']*)["']""", RegexOption.IGNORE_CASE)
+
         for (rawLine in lines) {
             val line = rawLine.trim()
-            if (line.startsWith("#EXTINF:")) {
-                currentLogo = Regex("""tvg-logo="([^"]*)"""").find(line)?.groupValues?.get(1)?.trim() ?: ""
-                rawGroup = Regex("""group-title="([^"]*)"""").find(line)?.groupValues?.get(1)?.trim() ?: ""
+            if (line.startsWith("#EXTINF:", ignoreCase = true)) {
+                currentLogo = logoRegex.find(line)?.groupValues?.get(1)?.trim() ?: ""
+                rawGroup = groupRegex.find(line)?.groupValues?.get(1)?.trim() ?: ""
                 currentName = line.substringAfterLast(",").trim()
             } else if (line.isNotEmpty() && !line.startsWith("#")) {
-                val resolvedName = currentName.ifBlank { "Channel ${index}" }
+                val resolvedName = currentName.ifBlank { "Channel $index" }
                 val resolvedGroup = detectCategoryOrRegion(rawGroup, resolvedName, line)
                 channels.add(
                     Channel(
@@ -59,34 +68,65 @@ object M3uParser {
     }
 
     private fun detectCategoryOrRegion(rawGroup: String, name: String, url: String): String {
-        val source = "$rawGroup $name $url".lowercase(Locale.ROOT)
-
-        // Nếu file M3U đã có group-title rõ ràng (khác rỗng và khác general/other) thì chuẩn hóa nhẹ hoặc giữ nguyên
         val cleanGroup = rawGroup.trim()
+        val groupLower = cleanGroup.lowercase(Locale.ROOT)
+        val nameAndGroup = "$cleanGroup $name".lowercase(Locale.ROOT)
+        val fullSource = "$cleanGroup $name $url".lowercase(Locale.ROOT)
+
+        // Chuẩn hóa nếu group-title trong file M3U ghi tiếng Anh hoặc viết tắt
+        if (groupLower in listOf("japan", "jp", "japanese", "nhật", "nhật bản")) return "Nhật Bản"
+        if (groupLower in listOf("korea", "south korea", "korean", "hàn", "hàn quốc")) return "Hàn Quốc"
+        if (groupLower in listOf("china", "chinese", "trung", "trung quốc", "hong kong", "taiwan")) return "Trung Quốc"
+        if (groupLower in listOf("vietnam", "viet nam", "việt", "việt nam")) return "Việt Nam"
+
+        // Nếu file M3U đã phân nhóm sẵn (khác rỗng và không phải General/Other/Undefined) thì giữ nguyên tên nhóm đó
         if (cleanGroup.isNotEmpty() &&
-            !cleanGroup.equals("general", ignoreCase = true) &&
-            !cleanGroup.equals("uncategorized", ignoreCase = true)
+            groupLower !in listOf("general", "other", "others", "uncategorized", "undefined", "all", "tv", "live")
         ) {
             return cleanGroup
         }
 
-        // Tự phân loại theo vùng / quốc gia / thể loại
+        // Nhận diện kênh Nhật Bản (kiểm tra cả tên kênh, group và tên miền .jp / từ khóa đài Nhật)
+        val japanKeywords = listOf(
+            "nhk", "nippon", "ntv", "fuji", "tbs", "asahi", "tv tokyo", "tokyo mx",
+            "bs1", "bs2", "bs4", "bs5", "bs6", "bs7", "bs8", "bs11", "bs12", "bs-tbs", "bs fuji", "bs asahi",
+            "wowow", "mbs", "ytv", "ktv", "abc tv", "tokai", "chubu", "kansai", "kyushu", "hokkaido",
+            "japan", "japanese", "nhật", ".jp/", ".jp:", "jodx", "joax", "jocx", "jorx", "joex", "jotx", "animax", "at-x"
+        )
+        if (japanKeywords.any { fullSource.contains(it) }) {
+            return "Nhật Bản"
+        }
+
+        // Nhận diện kênh Hàn Quốc (chỉ khớp từ khóa đài Hàn rõ ràng, tránh khớp nhầm chữ "kr" trong link bất kỳ)
+        val koreaKeywords = listOf(
+            "kbs1", "kbs2", "kbs world", "kbs ", "mbc ", "sbs ", "jtbc", "tvn", "ytn", "mbn", "chosun", "arirang", "korea", "korean", "hàn quốc"
+        )
+        if (koreaKeywords.any { nameAndGroup.contains(it) }) {
+            return "Hàn Quốc"
+        }
+
+        // Nhận diện kênh Trung Quốc
+        val chinaKeywords = listOf(
+            "cctv", "cgtn", "hunan", "zhejiang", "jiangsu", "dragon tv", "phoenix", "tvb", "china", "chinese", "trung quốc", "đài loan"
+        )
+        if (chinaKeywords.any { nameAndGroup.contains(it) }) {
+            return "Trung Quốc"
+        }
+
+        // Nhận diện kênh Việt Nam
+        val vietnamKeywords = listOf(
+            "vtv", "htv", "thvl", "vtc", "vtvcab", "antv", "qpvn", "quochoi", "hanoi", "vietnam", "việt nam"
+        )
+        if (vietnamKeywords.any { nameAndGroup.contains(it) }) {
+            return "Việt Nam"
+        }
+
+        // Nhận diện theo thể loại nếu không thuộc quốc gia trên
         return when {
-            listOf("nhk", "nippon", "fuji", "tbs", "asahi", "tokyo", "japan", "jp", "bs ", "cs ", "anime").any { source.contains(it) } ->
-                if (source.contains("anime")) "Anime / Nhật" else "Nhật Bản"
-            listOf("kbs", "mbc", "sbs", "jtbc", "tvn", "korea", "kr", "hàn").any { source.contains(it) } ->
-                "Hàn Quốc"
-            listOf("cctv", "hunan", "zhejiang", "dragon tv", "china", "cn", "hong kong", "hk", "taiwan", "tw", "trung").any { source.contains(it) } ->
-                "Trung Quốc"
-            listOf("vtv", "htv", "thvl", "hanoi", "vietnam", "vn", "việt").any { source.contains(it) } ->
-                "Việt Nam"
-            listOf("sport", "thể thao", "football", "soccer", "nba", "ufc").any { source.contains(it) } ->
-                "Thể thao"
-            listOf("news", "tin tức", "cnn", "bbc", "nhk world").any { source.contains(it) } ->
-                "Tin tức"
-            listOf("movie", "film", "phim", "cinema", "hbo").any { source.contains(it) } ->
-                "Phim truyện"
-            else -> "Khác"
+            listOf("sport", "thể thao", "football", "soccer", "espn", "fox sports", "bein").any { nameAndGroup.contains(it) } -> "Thể thao"
+            listOf("news", "tin tức", "cnn", "bbc", "cnbc", "bloomberg", "al jazeera").any { nameAndGroup.contains(it) } -> "Tin tức"
+            listOf("movie", "film", "phim", "cinema", "hbo", "cinemax", "axn").any { nameAndGroup.contains(it) } -> "Phim truyện"
+            else -> "Quốc tế"
         }
     }
 }
