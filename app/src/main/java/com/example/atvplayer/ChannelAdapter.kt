@@ -10,53 +10,36 @@ import androidx.recyclerview.widget.RecyclerView
 import coil.load
 
 class ChannelAdapter(
-    private var channels: List<Channel>,
-    private var activeChannelUrl: String? = null,
-    private var signalBars: Int = 3,
-    private val onChannelClick: (Channel) -> Unit
-) : RecyclerView.Adapter<ChannelAdapter.ViewHolder>() {
+    private var items: List<Channel>,
+    private val onItemClick: (Channel) -> Unit
+) : RecyclerView.Adapter<ChannelAdapter.ChannelViewHolder>() {
 
-    class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
-        val tvNumber: TextView = view.findViewById(R.id.tvChannelNumber)
-        val tvSignal: TextView = view.findViewById(R.id.tvSignal)
-        val tvGroup: TextView = view.findViewById(R.id.tvGroupTag)
-        val ivLogo: ImageView = view.findViewById(R.id.ivChannelLogo)
-        val tvName: TextView = view.findViewById(R.id.tvChannelName)
+    private var playingUrl: String? = null
+    private var signalBars: Int = 3
+
+    fun updateData(newItems: List<Channel>, activeUrl: String?, bars: Int = signalBars) {
+        items = newItems
+        playingUrl = activeUrl
+        signalBars = bars
+        notifyDataSetChanged()
     }
 
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ChannelViewHolder {
         val view = LayoutInflater.from(parent.context)
             .inflate(R.layout.item_channel, parent, false)
-        return ViewHolder(view)
+        return ChannelViewHolder(view)
     }
 
-    override fun onBindViewHolder(holder: ViewHolder, position: Int) {
-        val item = channels[position]
-        val isPlaying = item.url == activeChannelUrl
+    override fun onBindViewHolder(holder: ChannelViewHolder, position: Int) {
+        val channel = items[position]
+        holder.tvNumber.text = String.format("%02d", channel.number)
+        holder.tvName.text = channel.name
+        holder.tvGroupTag.text = channel.group
 
-        holder.tvNumber.text = String.format("%02d", item.number)
-        holder.tvName.text = item.name
-        holder.tvGroup.text = item.group
-
-        // Cột sóng ăng-ten: kênh đang phát dùng mức sóng thực, kênh chưa phát dùng mức tín hiệu mặc định tốt
-        val bars = if (isPlaying) signalBars.coerceIn(1, 4) else 3
-        holder.tvSignal.text = when (bars) {
-            4 -> "▂▄▆█"
-            3 -> "▂▄▆▁"
-            2 -> "▂▄▁▁"
-            else -> "▂▁▁▁"
-        }
-        holder.tvSignal.setTextColor(
-            when (bars) {
-                4, 3 -> Color.parseColor("#00C853")
-                2 -> Color.parseColor("#FFAB00")
-                else -> Color.parseColor("#FF5252")
-            }
-        )
-
-        // Chỉ dùng app_logo khi kênh không có logo hoặc load lỗi
-        if (item.logo.isNotBlank()) {
-            holder.ivLogo.load(item.logo) {
+        val cleanLogo = channel.logo.trim()
+        if (cleanLogo.isNotEmpty()) {
+            val finalLogoUrl = if (cleanLogo.startsWith("//")) "https:$cleanLogo" else cleanLogo
+            holder.ivLogo.load(finalLogoUrl) {
                 placeholder(R.drawable.app_logo)
                 error(R.drawable.app_logo)
             }
@@ -64,15 +47,37 @@ class ChannelAdapter(
             holder.ivLogo.setImageResource(R.drawable.app_logo)
         }
 
-        holder.itemView.setOnClickListener { onChannelClick(item) }
+        val isPlaying = channel.url == playingUrl
+        val barsForItem = if (isPlaying) signalBars else 3
+        holder.tvSignal.text = when (barsForItem) {
+            4 -> "▂▄▆█"
+            3 -> "▂▄▆ "
+            2 -> "▂▄  "
+            else -> "▂   "
+        }
+        holder.tvSignal.setTextColor(
+            when (barsForItem) {
+                4 -> Color.parseColor("#00C853")
+                3 -> Color.parseColor("#2E7D32")
+                2 -> Color.parseColor("#EF6C00")
+                else -> Color.parseColor("#C62828")
+            }
+        )
+
+        holder.tvName.setTextColor(
+            if (isPlaying) Color.parseColor("#0D47A1") else Color.parseColor("#111111")
+        )
+
+        holder.itemView.setOnClickListener { onItemClick(channel) }
     }
 
-    override fun getItemCount(): Int = channels.size
+    override fun getItemCount(): Int = items.size
 
-    fun updateData(newChannels: List<Channel>, activeUrl: String?, bars: Int) {
-        channels = newChannels
-        activeChannelUrl = activeUrl
-        signalBars = bars
-        notifyDataSetChanged()
+    class ChannelViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
+        val tvNumber: TextView = itemView.findViewById(R.id.tvChannelNumber)
+        val ivLogo: ImageView = itemView.findViewById(R.id.ivChannelLogo)
+        val tvName: TextView = itemView.findViewById(R.id.tvChannelName)
+        val tvSignal: TextView = itemView.findViewById(R.id.tvSignal)
+        val tvGroupTag: TextView = itemView.findViewById(R.id.tvGroupTag)
     }
 }
