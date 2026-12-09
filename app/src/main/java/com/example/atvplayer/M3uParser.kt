@@ -91,10 +91,21 @@ object M3uParser {
         val nameAndGroup = "$cleanGroup $name".lowercase(Locale.ROOT)
         val fullSource = "$cleanGroup $name $url".lowercase(Locale.ROOT)
 
-        if (groupLower in listOf("japan", "jp", "japanese", "nhật", "nhật bản")) return "Nhật Bản"
-        if (groupLower in listOf("korea", "south korea", "korean", "hàn", "hàn quốc")) return "Hàn Quốc"
-        if (groupLower in listOf("china", "chinese", "trung", "trung quốc", "hong kong", "taiwan")) return "Trung Quốc"
-        if (groupLower in listOf("vietnam", "viet nam", "việt", "việt nam")) return "Việt Nam"
+        val regionAliases = mapOf(
+            "Việt Nam" to listOf("vietnam", "viet nam", "việt", "việt nam", "vn"),
+            "Nhật Bản" to listOf("japan", "jp", "japanese", "nhật", "nhật bản"),
+            "Hàn Quốc" to listOf("korea", "south korea", "korean", "hàn", "hàn quốc", "kr"),
+            "Trung Quốc" to listOf("china", "chinese", "trung", "trung quốc", "cn"),
+            "Đài Loan" to listOf("taiwan", "taiwanese", "đài loan", "tw"),
+            "Hồng Kông" to listOf("hong kong", "hongkong", "hồng kông", "hk"),
+            "Thái Lan" to listOf("thailand", "thai", "thái lan", "th"),
+            "Anh" to listOf("uk", "united kingdom", "britain", "british", "anh"),
+            "Mỹ" to listOf("usa", "united states", "us", "american", "mỹ")
+        )
+
+        for ((canonical, aliases) in regionAliases) {
+            if (groupLower in aliases) return canonical
+        }
 
         if (cleanGroup.isNotEmpty() &&
             groupLower !in listOf("general", "other", "others", "uncategorized", "undefined", "all", "tv", "live")
@@ -102,36 +113,37 @@ object M3uParser {
             return cleanGroup
         }
 
+        val vietnamKeywords = listOf(
+            "vtv", "htv", "thvl", "vtc", "vtvcab", "antv", "qpvn", "quochoi", "hanoi", "vietnam", "việt nam"
+        )
+        if (vietnamKeywords.any { nameAndGroup.contains(it) }) return "Việt Nam"
+
         val japanKeywords = listOf(
             "nhk", "nippon", "ntv", "fuji", "tbs", "asahi", "tv tokyo", "tokyo mx",
             "bs1", "bs2", "bs4", "bs5", "bs6", "bs7", "bs8", "bs11", "bs12", "bs-tbs", "bs fuji", "bs asahi",
             "wowow", "mbs", "ytv", "ktv", "abc tv", "tokai", "chubu", "kansai", "kyushu", "hokkaido",
             "japan", "japanese", "nhật", ".jp/", ".jp:", "jodx", "joax", "jocx", "jorx", "joex", "jotx", "animax", "at-x"
         )
-        if (japanKeywords.any { fullSource.contains(it) }) {
-            return "Nhật Bản"
-        }
+        if (japanKeywords.any { fullSource.contains(it) }) return "Nhật Bản"
 
         val koreaKeywords = listOf(
             "kbs1", "kbs2", "kbs world", "kbs ", "mbc ", "sbs ", "jtbc", "tvn", "ytn", "mbn", "chosun", "arirang", "korea", "korean", "hàn quốc"
         )
-        if (koreaKeywords.any { nameAndGroup.contains(it) }) {
-            return "Hàn Quốc"
-        }
+        if (koreaKeywords.any { nameAndGroup.contains(it) }) return "Hàn Quốc"
+
+        val taiwanKeywords = listOf("taiwan", "ttv", "ctv", "cts", "ftv", "pts", "đài loan", "ebc", "set ")
+        if (taiwanKeywords.any { nameAndGroup.contains(it) }) return "Đài Loan"
+
+        val hkKeywords = listOf("hong kong", "tvb", "rthk", "viu", "hoy", "hồng kông")
+        if (hkKeywords.any { nameAndGroup.contains(it) }) return "Hồng Kông"
 
         val chinaKeywords = listOf(
-            "cctv", "cgtn", "hunan", "zhejiang", "jiangsu", "dragon tv", "phoenix", "tvb", "china", "chinese", "trung quốc", "đài loan"
+            "cctv", "cgtn", "hunan", "zhejiang", "jiangsu", "dragon tv", "phoenix", "china", "chinese", "trung quốc"
         )
-        if (chinaKeywords.any { nameAndGroup.contains(it) }) {
-            return "Trung Quốc"
-        }
+        if (chinaKeywords.any { nameAndGroup.contains(it) }) return "Trung Quốc"
 
-        val vietnamKeywords = listOf(
-            "vtv", "htv", "thvl", "vtc", "vtvcab", "antv", "qpvn", "quochoi", "hanoi", "vietnam", "việt nam"
-        )
-        if (vietnamKeywords.any { nameAndGroup.contains(it) }) {
-            return "Việt Nam"
-        }
+        val thaiKeywords = listOf("thailand", "thai", "ch3", "ch7", "thairath", "mcot", "pptv", "thái lan")
+        if (thaiKeywords.any { nameAndGroup.contains(it) }) return "Thái Lan"
 
         return when {
             listOf("sport", "thể thao", "football", "soccer", "espn", "fox sports", "bein").any { nameAndGroup.contains(it) } -> "Thể thao"
