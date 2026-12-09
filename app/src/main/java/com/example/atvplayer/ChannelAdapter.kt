@@ -66,15 +66,18 @@ class ChannelAdapter(
         }
         holder.tvSignal.setTextColor(
             when (barsForItem) {
-                4 -> Color.parseColor("#00C853")
-                3 -> Color.parseColor("#2E7D32")
-                2 -> Color.parseColor("#EF6C00")
-                else -> Color.parseColor("#C62828")
+                4 -> Color.parseColor("#00E676")
+                3 -> Color.parseColor("#66BB6A")
+                2 -> Color.parseColor("#FFA726")
+                else -> Color.parseColor("#EF5350")
             }
         )
 
         holder.tvName.setTextColor(
-            if (isPlaying) Color.parseColor("#0D47A1") else Color.parseColor("#111111")
+            if (isPlaying) Color.parseColor("#80D8FF") else Color.WHITE
+        )
+        holder.tvNumber.setTextColor(
+            if (isPlaying) Color.parseColor("#80D8FF") else Color.parseColor("#E0F7FA")
         )
 
         holder.itemView.setOnClickListener { onItemClick(channel) }
