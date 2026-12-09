@@ -100,7 +100,7 @@ class MainActivity : AppCompatActivity() {
         tvNumberInput = findViewById(R.id.tvNumberInput)
         tvStreamQuality = findViewById(R.id.tvStreamQuality)
 
-        // Cho phép bảng kênh linh động hơn nếu màn hình nhỏ/lớn hoặc có nhiều tab
+        leftDrawer.setBackgroundResource(R.drawable.bg_drawer_translucent)
         leftDrawer.layoutParams = leftDrawer.layoutParams.apply {
             width = ViewGroup.LayoutParams.WRAP_CONTENT
         }
@@ -108,6 +108,8 @@ class MainActivity : AppCompatActivity() {
             val density = resources.displayMetrics.density
             width = (360 * density).toInt()
         }
+        rvChannels.isFocusable = true
+        rvChannels.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
 
         val parentOfGroup = groupContainer.parent
         if (parentOfGroup is LinearLayout && groupContainer.parent !is HorizontalScrollView) {
@@ -431,10 +433,20 @@ class MainActivity : AppCompatActivity() {
     private fun openChannelDrawer() {
         bottomOverlay.visibility = View.GONE
         leftDrawer.visibility = View.VISIBLE
-        rvChannels.requestFocus()
         val posInDisplayed = displayedChannels.indexOfFirst { it.url == activeChannel?.url }
-        if (posInDisplayed >= 0) {
-            rvChannels.scrollToPosition(posInDisplayed)
+        val targetPos = if (posInDisplayed >= 0) posInDisplayed else 0
+        if (displayedChannels.isNotEmpty()) {
+            rvChannels.scrollToPosition(targetPos)
+            rvChannels.post {
+                val holderView = rvChannels.findViewHolderForAdapterPosition(targetPos)?.itemView
+                if (holderView != null) {
+                    holderView.requestFocus()
+                } else {
+                    rvChannels.requestFocus()
+                }
+            }
+        } else {
+            rvChannels.requestFocus()
         }
     }
 
