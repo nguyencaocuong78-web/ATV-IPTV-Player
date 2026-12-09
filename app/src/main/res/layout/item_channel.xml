@@ -2,8 +2,12 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="?attr/selectableItemBackground"
+    android:layout_marginVertical="3dp"
+    android:background="@drawable/bg_channel_item_focusable"
+    android:clickable="true"
+    android:descendantFocusability="blocksDescendants"
     android:focusable="true"
+    android:focusableInTouchMode="true"
     android:gravity="center_vertical"
     android:orientation="horizontal"
     android:paddingHorizontal="10dp"
@@ -13,19 +17,21 @@
         android:id="@+id/tvChannelNumber"
         android:layout_width="36dp"
         android:layout_height="wrap_content"
+        android:duplicateParentState="true"
         android:text="01"
-        android:textColor="#111111"
+        android:textColor="#E0F7FA"
         android:textSize="14sp"
         android:textStyle="bold" />
 
     <ImageView
         android:id="@+id/ivChannelLogo"
-        android:layout_width="64dp"
-        android:layout_height="32dp"
+        android:layout_width="56dp"
+        android:layout_height="28dp"
         android:layout_marginEnd="10dp"
         android:adjustViewBounds="true"
-        android:background="#F5F5F5"
+        android:background="#26FFFFFF"
         android:contentDescription="@string/app_name"
+        android:duplicateParentState="true"
         android:padding="2dp"
         android:scaleType="fitCenter"
         android:src="@drawable/app_logo" />
@@ -35,17 +41,20 @@
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1"
+        android:duplicateParentState="true"
         android:ellipsize="end"
         android:maxLines="1"
         android:text="VTV1"
-        android:textColor="#111111"
-        android:textSize="14sp" />
+        android:textColor="#FFFFFF"
+        android:textSize="14sp"
+        android:textStyle="bold" />
 
     <TextView
         android:id="@+id/tvSignal"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginHorizontal="8dp"
+        android:duplicateParentState="true"
         android:text="▂▄▆ "
         android:textSize="12sp"
         android:textStyle="bold" />
@@ -54,12 +63,13 @@
         android:id="@+id/tvGroupTag"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:background="#E0E0E0"
+        android:background="#33FFFFFF"
+        android:duplicateParentState="true"
         android:maxLines="1"
         android:paddingHorizontal="6dp"
         android:paddingVertical="2dp"
         android:text="Việt Nam"
-        android:textColor="#222222"
+        android:textColor="#F5F5F5"
         android:textSize="11sp" />
 
 </LinearLayout>
