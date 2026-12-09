@@ -15,6 +15,7 @@ import android.os.Looper
 import android.provider.Settings
 import android.view.KeyEvent
 import android.view.View
+import android.view.ViewGroup
 import android.widget.*
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.FileProvider
@@ -30,7 +31,9 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import coil.load
 import coil.size.Scale
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
@@ -52,6 +55,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tvNumberInput: TextView
     private lateinit var tvStreamQuality: TextView
     private lateinit var adapter: ChannelAdapter
+
+    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
     private val DEFAULT_M3U_URL =
         "https://raw.githubusercontent.com/nguyencaocuong78-web/ATV-IPTV-Player/main/channels.m3u"
@@ -94,6 +99,32 @@ class MainActivity : AppCompatActivity() {
         groupContainer = findViewById(R.id.groupContainer)
         tvNumberInput = findViewById(R.id.tvNumberInput)
         tvStreamQuality = findViewById(R.id.tvStreamQuality)
+
+        // Cho phép bảng kênh linh động hơn nếu màn hình nhỏ/lớn hoặc có nhiều tab
+        leftDrawer.layoutParams = leftDrawer.layoutParams.apply {
+            width = ViewGroup.LayoutParams.WRAP_CONTENT
+        }
+        rvChannels.layoutParams = rvChannels.layoutParams.apply {
+            val density = resources.displayMetrics.density
+            width = (360 * density).toInt()
+        }
+
+        val parentOfGroup = groupContainer.parent
+        if (parentOfGroup is LinearLayout && groupContainer.parent !is HorizontalScrollView) {
+            val idx = parentOfGroup.indexOfChild(groupContainer)
+            if (idx >= 0) {
+                parentOfGroup.removeViewAt(idx)
+                val hScroll = HorizontalScrollView(this).apply {
+                    isHorizontalScrollBarEnabled = false
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    )
+                    addView(groupContainer)
+                }
+                parentOfGroup.addView(hScroll, idx)
+            }
+        }
 
         rvChannels.layoutManager = LinearLayoutManager(this)
         adapter = ChannelAdapter(emptyList()) { channel ->
@@ -206,22 +237,36 @@ class MainActivity : AppCompatActivity() {
         tabKeys.add("FAV")
 
         val dynamicGroups = allChannels
-            .map { it.group }
-            .filter { it.isNotBlank() }
-            .distinct()
+            .map { it.group.trim() }
+            .filter { it.isNotEmpty() }
+            .groupingBy { it }
+            .eachCount()
+            .entries
+            .sortedByDescending { it.value }
+            .map { it.key }
+
         tabKeys.addAll(dynamicGroups)
 
         for ((idx, key) in tabKeys.withIndex()) {
+            val count = when (key) {
+                "ALL" -> allChannels.size
+                "FAV" -> allChannels.count { favoriteUrls.contains(it.url) }
+                else -> allChannels.count { it.group == key }
+            }
+            val label = when (key) {
+                "ALL" -> "${getString(R.string.cat_all)} ($count)"
+                "FAV" -> "${getString(R.string.cat_fav)} ($count)"
+                else -> "$key ($count)"
+            }
+
             val btn = Button(this).apply {
-                text = when (key) {
-                    "ALL" -> getString(R.string.cat_all)
-                    "FAV" -> getString(R.string.cat_fav)
-                    else -> key
-                }
-                textSize = 13f
+                text = label
+                textSize = 12f
                 isAllCaps = false
+                minWidth = 0
+                minimumWidth = 0
                 setTextColor(Color.BLACK)
-                setPadding(20, 6, 20, 6)
+                setPadding(18, 6, 18, 6)
                 setOnClickListener { selectTabByIndex(idx) }
             }
             groupContainer.addView(btn)
@@ -235,7 +280,14 @@ class MainActivity : AppCompatActivity() {
 
         for (i in 0 until groupContainer.childCount) {
             val child = groupContainer.getChildAt(i)
-            child.setBackgroundColor(if (i == currentTabIndex) Color.WHITE else Color.TRANSPARENT)
+            val isSelected = i == currentTabIndex
+            child.setBackgroundColor(if (isSelected) Color.WHITE else Color.TRANSPARENT)
+            if (isSelected && groupContainer.parent is HorizontalScrollView) {
+                val hScroll = groupContainer.parent as HorizontalScrollView
+                hScroll.post {
+                    hScroll.smoothScrollTo((child.left - 40).coerceAtLeast(0), 0)
+                }
+            }
         }
 
         displayedChannels = when (selectedKey) {
@@ -244,6 +296,9 @@ class MainActivity : AppCompatActivity() {
             else -> allChannels.filter { it.group == selectedKey }
         }
         adapter.updateData(displayedChannels, activeChannel?.url, currentSignalBars)
+        if (displayedChannels.isNotEmpty()) {
+            rvChannels.scrollToPosition(0)
+        }
     }
 
     private fun updateBottomChannelInfo(channel: Channel) {
@@ -251,6 +306,11 @@ class MainActivity : AppCompatActivity() {
         findViewById<TextView>(R.id.tvCurrentName).text = channel.name
         findViewById<TextView>(R.id.tvCurrentGroup).text = channel.group
         val logoView = findViewById<ImageView>(R.id.ivCurrentLogo)
+        val density = resources.displayMetrics.density
+        logoView.layoutParams = logoView.layoutParams.apply {
+            width = (68 * density).toInt()
+            height = (34 * density).toInt()
+        }
         logoView.scaleType = ImageView.ScaleType.FIT_CENTER
         val cleanLogo = channel.logo.trim()
         if (cleanLogo.isNotEmpty()) {
@@ -421,10 +481,8 @@ class MainActivity : AppCompatActivity() {
         getSharedPreferences("atv_prefs", Context.MODE_PRIVATE)
             .edit().putStringSet("favorites", favoriteUrls).apply()
         updateFavoriteButtonText(current)
-
-        if (tabKeys.getOrNull(currentTabIndex) == "FAV") {
-            selectTabByIndex(currentTabIndex)
-        }
+        buildGroupTabs()
+        selectTabByIndex(currentTabIndex)
     }
 
     private fun updateFavoriteButtonText(channel: Channel) {
@@ -533,14 +591,16 @@ class MainActivity : AppCompatActivity() {
 
                 if (latestTag.isNotEmpty() && latestTag != cleanCurrent && apkDownloadUrl.isNotEmpty()) {
                     withContext(Dispatchers.Main) {
-                        AlertDialog.Builder(this@MainActivity)
-                            .setTitle("Có bản cập nhật mới ($latestTag)")
-                            .setMessage("Phiên bản hiện tại: $currentVersion\nBạn có muốn tải và cài đặt bản mới không?")
-                            .setPositiveButton("Cập nhật ngay") { _, _ ->
-                                downloadAndInstallApk(apkDownloadUrl, "ATV-IPTV-Player-$latestTag.apk")
-                            }
-                            .setNegativeButton("Để sau", null)
-                            .show()
+                        if (!isFinishing && !isDestroyed) {
+                            AlertDialog.Builder(this@MainActivity)
+                                .setTitle("Có bản cập nhật mới ($latestTag)")
+                                .setMessage("Phiên bản hiện tại: $currentVersion\nBạn có muốn tải và cài đặt bản mới không?")
+                                .setPositiveButton("Cập nhật ngay") { _, _ ->
+                                    downloadAndInstallApk(apkDownloadUrl, "ATV-IPTV-Player-$latestTag.apk")
+                                }
+                                .setNegativeButton("Để sau", null)
+                                .show()
+                        }
                     }
                 }
             } catch (e: Exception) {
@@ -588,23 +648,28 @@ class MainActivity : AppCompatActivity() {
 
         Toast.makeText(this, "Đang tải bản cập nhật...", Toast.LENGTH_SHORT).show()
 
-        lifecycleScope.launch(Dispatchers.IO) {
+        appScope.launch(Dispatchers.IO) {
             try {
                 val client = OkHttpClient.Builder()
                     .followRedirects(true)
                     .followSslRedirects(true)
                     .build()
-                val request = Request.Builder().url(apkUrl).build()
+                val request = Request.Builder()
+                    .url(apkUrl)
+                    .header("User-Agent", "ATV-IPTV-Player")
+                    .build()
                 val response = client.newCall(request).execute()
                 val responseBody = response.body
 
                 if (!response.isSuccessful || responseBody == null) {
                     withContext(Dispatchers.Main) {
-                        Toast.makeText(
-                            this@MainActivity,
-                            "Tải APK thất bại (HTTP ${response.code})",
-                            Toast.LENGTH_LONG
-                        ).show()
+                        if (!isFinishing && !isDestroyed) {
+                            Toast.makeText(
+                                this@MainActivity,
+                                "Tải APK thất bại (HTTP ${response.code})",
+                                Toast.LENGTH_LONG
+                            ).show()
+                        }
                     }
                     return@launch
                 }
@@ -617,25 +682,31 @@ class MainActivity : AppCompatActivity() {
 
                 if (!apkFile.exists() || apkFile.length() < 100_000L) {
                     withContext(Dispatchers.Main) {
-                        Toast.makeText(
-                            this@MainActivity,
-                            "File APK tải về bị lỗi hoặc rỗng",
-                            Toast.LENGTH_LONG
-                        ).show()
+                        if (!isFinishing && !isDestroyed) {
+                            Toast.makeText(
+                                this@MainActivity,
+                                "File APK tải về bị lỗi hoặc rỗng",
+                                Toast.LENGTH_LONG
+                            ).show()
+                        }
                     }
                     return@launch
                 }
 
                 withContext(Dispatchers.Main) {
-                    launchApkInstaller(apkFile)
+                    if (!isFinishing && !isDestroyed) {
+                        launchApkInstaller(apkFile)
+                    }
                 }
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) {
-                    Toast.makeText(
-                        this@MainActivity,
-                        "Lỗi tải APK: ${e.message}",
-                        Toast.LENGTH_LONG
-                    ).show()
+                    if (!isFinishing && !isDestroyed) {
+                        Toast.makeText(
+                            this@MainActivity,
+                            "Lỗi tải APK: ${e.message}",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
                 }
             }
         }
@@ -674,6 +745,7 @@ class MainActivity : AppCompatActivity() {
                 )
             }
 
+            Toast.makeText(this, "Đã tải xong, đang mở trình cài đặt...", Toast.LENGTH_SHORT).show()
             startActivity(installIntent)
         } catch (e: Exception) {
             AlertDialog.Builder(this)
