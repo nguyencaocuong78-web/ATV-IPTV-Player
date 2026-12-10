@@ -33,3 +33,7 @@
 ### Build `aec531c` — 2026-12-10 13:20:21 (GMT+7)
 - **Commit:** Update build.gradle.kts 
 - **File thay đổi:** `app/build.gradle.kts`
+
+### Build `b3e421f` — 2026-12-10 13:41:16 (GMT+7)
+- **Commit:** Rename app-logo.png to app_logo.png 
+- **File thay đổi:** `app/src/main/res/drawable/app-logo.png,app/src/main/res/drawable/app_logo.png`
