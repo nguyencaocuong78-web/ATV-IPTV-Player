@@ -12,13 +12,19 @@ import coil.size.Scale
 
 class ChannelAdapter(
     private var items: List<Channel>,
+    private val isEnglish: Boolean = false,
     private val onItemClick: (Channel) -> Unit
 ) : RecyclerView.Adapter<ChannelAdapter.ChannelViewHolder>() {
 
     private var playingUrl: String? = null
     private var signalBars: Int = 3
 
-    fun updateData(newItems: List<Channel>, activeUrl: String?, bars: Int = signalBars) {
+    fun updateData(
+        newItems: List<Channel>,
+        activeUrl: String?,
+        bars: Int = signalBars,
+        english: Boolean = isEnglish
+    ) {
         items = newItems
         playingUrl = activeUrl
         signalBars = bars
@@ -35,13 +41,15 @@ class ChannelAdapter(
         val channel = items[position]
         holder.tvNumber.text = String.format("%02d", channel.number)
         holder.tvName.text = channel.name
-        holder.tvGroupTag.text = channel.group
+        holder.tvGroupTag.text = GroupLocalization.localize(channel.group, isEnglish)
 
         val density = holder.itemView.resources.displayMetrics.density
         holder.ivLogo.layoutParams = holder.ivLogo.layoutParams.apply {
-            width = (56 * density).toInt()
-            height = (28 * density).toInt()
+            width = (76 * density).toInt()
+            height = (32 * density).toInt()
         }
+        holder.ivLogo.minimumWidth = (76 * density).toInt()
+        holder.ivLogo.setPadding(2, 2, 2, 2)
         holder.ivLogo.scaleType = ImageView.ScaleType.FIT_CENTER
 
         val cleanLogo = channel.logo.trim()
@@ -91,5 +99,29 @@ class ChannelAdapter(
         val tvName: TextView = itemView.findViewById(R.id.tvChannelName)
         val tvSignal: TextView = itemView.findViewById(R.id.tvSignal)
         val tvGroupTag: TextView = itemView.findViewById(R.id.tvGroupTag)
+    }
+}
+
+object GroupLocalization {
+    private val viToEnMap = mapOf(
+        "Việt Nam" to "Vietnam",
+        "Nhật Bản" to "Japan",
+        "Hàn Quốc" to "South Korea",
+        "Trung Quốc" to "China",
+        "Đài Loan" to "Taiwan",
+        "Hồng Kông" to "Hong Kong",
+        "Thái Lan" to "Thailand",
+        "Anh" to "UK",
+        "Mỹ" to "USA",
+        "Thể thao" to "Sports",
+        "Tin tức" to "News",
+        "Phim truyện" to "Movies",
+        "Quốc tế" to "International"
+    )
+
+    fun localize(rawGroup: String, isEnglish: Boolean): String {
+        val trimmed = rawGroup.trim()
+        if (!isEnglish) return trimmed
+        return viToEnMap[trimmed] ?: trimmed
     }
 }
