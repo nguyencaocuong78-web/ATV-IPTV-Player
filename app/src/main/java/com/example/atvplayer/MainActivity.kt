@@ -198,12 +198,13 @@ class MainActivity : AppCompatActivity() {
             )
             btn.setOnFocusChangeListener { v, hasFocus ->
                 resetBottomOverlayTimer()
+                val strokeWidthPx = ((if (hasFocus) 2.5f else 1.5f) * density).toInt()
                 val focusBg = GradientDrawable().apply {
                     shape = GradientDrawable.RECTANGLE
                     cornerRadius = 8f * density
                     setColor(if (hasFocus) Color.parseColor("#E61E88E5") else Color.parseColor("#CC1B263B"))
                     setStroke(
-                        (if (hasFocus) 2.5f else 1.5f) * density.toInt(),
+                        strokeWidthPx,
                         if (hasFocus) Color.WHITE else Color.parseColor("#80FFFFFF")
                     )
                 }
