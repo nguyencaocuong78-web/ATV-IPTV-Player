@@ -1,4 +1,4 @@
-#EXTM3U url-tvg="https://epg.io.vn/epg.xml"
+
 #EXTM3U x-tvg-url="https://epg.io.vn/epg.xml"
 #EXTINF:-1 tvg-id="vtv1hd" tvg-logo="https://i.postimg.cc/F1nZ7403/VTV1.png" group-title="VTV",VTV1
 https://luuchieu.truyenhinhso.vn/media/live/C90B082632CD4A75F4B3EDB3/index.m3u8
