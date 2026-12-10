@@ -29,3 +29,7 @@
 ### Build `1cd943a` — 2026-12-10 13:14:20 (GMT+7)
 - **Commit:** Update channels.m3u 
 - **File thay đổi:** `channels.m3u`
+
+### Build `aec531c` — 2026-12-10 13:20:21 (GMT+7)
+- **Commit:** Update build.gradle.kts 
+- **File thay đổi:** `app/build.gradle.kts`
