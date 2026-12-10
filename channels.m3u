@@ -242,10 +242,8 @@ https://amdlive-ch01-ctnd-com.akamaized.net/arirang_1ch/smil:arirang_1ch.smil/pl
 
 
 
-
+#EXTINF:-1 group-title="VTV" tvg-id="VtV"
 https://raw.githubusercontent.com/khanh71/All-In-One-IPTV/main/http-iptv.m3u
 
-#EXTINF:-1 group-title="CS" tvg-id="pigoo" tvg-logo="https://www.lyngsat.com/logo/tv/pp/pigoo-jp.png",Pigoo (NSFW)
-https://nl.utako.moe/pigoo/index.m3u8
-#EXTINF:-1 group-title="CS" tvg-id="v_paradise" tvg-logo="https://www.lyngsat.com/logo/tv/vv/v_paradise_jp.png",V Paradise (NSFW)
-https://nl.utako.moe/v_paradise/index.m3u8
+
+
