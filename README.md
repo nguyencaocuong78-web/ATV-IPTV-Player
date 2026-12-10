@@ -1,0 +1,15 @@
+# ATV-IPTV-Player
+
+Ứng dụng xem IPTV trên Android TV (`com.example.atvplayer`), build tự động qua GitHub Actions.
+
+## Cấu trúc dự án
+- `.github/workflows/build.yml`: Workflow tự động build APK và cập nhật tài liệu này.
+- `app/`: Mã nguồn Kotlin (`MainActivity.kt`), tài nguyên giao diện và cấu hình module.
+- `channels.m3u`: Danh sách kênh IPTV.
+- `build.gradle.kts`, `settings.gradle.kts`, `gradle.properties`: Cấu hình Gradle.
+
+## Nhật ký cập nhật tự động
+
+### Build `db70eb4` — 2026-12-10 09:18:24 (GMT+7)
+- **Commit:** Update build.yml 
+- **File thay đổi:** `.github/workflows/build.yml`
