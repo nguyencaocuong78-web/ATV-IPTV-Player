@@ -239,88 +239,11 @@ https://amdlive-ch01-ctnd-com.akamaized.net/arirang_1ch/smil:arirang_1ch.smil/pl
 
 
 
-#EXTM3U url-tvg="https://iptv-org.github.io/epg/guides/jp/tv.yahoo.co.jp.epg.xml"
-
-# ==========================================
-# NHÓM 1: TRUYỀN HÌNH MẶT ĐẤT QUỐC GIA (KANTO)
-# ==========================================
-#EXTINF:-1 tvg-id="NHKGeneral.jp" tvg-name="NHK General" group-title="Japan - Terrestrial",NHK General (NHK総合)
-https://raw.githubusercontent.com/luongz/iptv-jp/main/streams/nhk-g.m3u8
-#EXTINF:-1 tvg-id="NHKEducational.jp" tvg-name="NHK E" group-title="Japan - Terrestrial",NHK Educational (NHK Eテレ)
-https://raw.githubusercontent.com/luongz/iptv-jp/main/streams/nhk-e.m3u8
-#EXTINF:-1 tvg-id="NipponTV.jp" tvg-name="Nippon TV" group-title="Japan - Terrestrial",Nippon TV (日本テレビ)
-https://raw.githubusercontent.com/luongz/iptv-jp/main/streams/ntv.m3u8
-#EXTINF:-1 tvg-id="TVAsahi.jp" tvg-name="TV Asahi" group-title="Japan - Terrestrial",TV Asahi (テレビ朝日)
-https://raw.githubusercontent.com/luongz/iptv-jp/main/streams/tv-asahi.m3u8
-#EXTINF:-1 tvg-id="TBSTelevision.jp" tvg-name="TBS" group-title="Japan - Terrestrial",TBS Television (TBSテレビ)
-https://raw.githubusercontent.com/luongz/iptv-jp/main/streams/tbs.m3u8
-#EXTINF:-1 tvg-id="TVTokyo.jp" tvg-name="TV Tokyo" group-title="Japan - Terrestrial",TV Tokyo (テレビ東京)
-https://raw.githubusercontent.com/luongz/iptv-jp/main/streams/tv-tokyo.m3u8
-#EXTINF:-1 tvg-id="FujiTV.jp" tvg-name="Fuji TV" group-title="Japan - Terrestrial",Fuji TV (フジテレビ)
-https://raw.githubusercontent.com/luongz/iptv-jp/main/streams/fuji-tv.m3u8
-
-# ==========================================
-# NHÓM 2: TRUYỀN HÌNH VỆ TINH MIỄN PHÍ (BS DIGITAL)
-# ==========================================
-#EXTINF:-1 tvg-id="NHKBS.jp" tvg-name="NHK BS" group-title="Japan - BS Satellite",NHK BS
-https://raw.githubusercontent.com/luongz/iptv-jp/main/streams/nhk-bs.m3u8
-#EXTINF:-1 tvg-id="BSNittele.jp" tvg-name="BS Nittele" group-title="Japan - BS Satellite",BS Nittele (BS日テレ)
-https://raw.githubusercontent.com/luongz/iptv-jp/main/streams/bs-ntv.m3u8
-#EXTINF:-1 tvg-id="BSAsahi.jp" tvg-name="BS Asahi" group-title="Japan - BS Satellite",BS Asahi (BS朝日)
-https://raw.githubusercontent.com/luongz/iptv-jp/main/streams/bs-asahi.m3u8
-#EXTINF:-1 tvg-id="BSTBS.jp" tvg-name="BS-TBS" group-title="Japan - BS Satellite",BS-TBS
-https://raw.githubusercontent.com/luongz/iptv-jp/main/streams/bs-tbs.m3u8
-#EXTINF:-1 tvg-id="BSTVTokyo.jp" tvg-name="BS TV Tokyo" group-title="Japan - BS Satellite",BS TV Tokyo (BSテレ東)
-https://raw.githubusercontent.com/luongz/iptv-jp/main/streams/bs-tv-tokyo.m3u8
-#EXTINF:-1 tvg-id="BSFuji.jp" tvg-name="BS Fuji" group-title="Japan - BS Satellite",BS Fuji (BSフジ)
-https://raw.githubusercontent.com/luongz/iptv-jp/main/streams/bs-fuji.m3u8
-#EXTINF:-1 tvg-id="BS11.jp" tvg-name="BS11" group-title="Japan - BS Satellite",BS11 (Eleven)
-https://raw.githubusercontent.com/luongz/iptv-jp/main/streams/bs11.m3u8
-#EXTINF:-1 tvg-id="TwellV.jp" tvg-name="BS12" group-title="Japan - BS Satellite",BS12 TwellV
-https://raw.githubusercontent.com/luongz/iptv-jp/main/streams/bs12.m3u8
-#EXTINF:-1 tvg-id="BSYoshimoto.jp" tvg-name="BS Yoshimoto" group-title="Japan - BS Satellite",BS Yoshimoto (BSよしもと)
-https://raw.githubusercontent.com/luongz/iptv-jp/main/streams/bs-yoshimoto.m3u8
-#EXTINF:-1 tvg-id="TheOpenUniversityofJapan.jp" tvg-name="OUJ" group-title="Japan - BS Satellite",The Open University of Japan (放送大学)
-https://raw.githubusercontent.com/luongz/iptv-jp/main/streams/ouj.m3u8
-
-# ==========================================
-# NHÓM 3: TIN TỨC & THỜI TIẾT 24/7 (CDN CHÍNH THỨC - SIÊU ỔN ĐỊNH)
-# ==========================================
-#EXTINF:-1 tvg-id="NHKWorldJapan.jp" tvg-name="NHK World-Japan" group-title="Japan - News & Weather",NHK World-Japan (English 1080p)
-https://nhkwlive-ojp.akamaized.net/hls/live/2003459/nhkwlive-ojp-en/index.m3u8
-#EXTINF:-1 tvg-id="NHKWorldPremium.jp" tvg-name="NHK World Japanese" group-title="Japan - News & Weather",NHK World-Japan (日本語 / Newsline)
-https://nhkwlive-xjp.akamaized.net/hls/live/2003458/nhkwlive-xjp-en/index.m3u8
-#EXTINF:-1 tvg-id="WeathernewsLiVE.jp" tvg-name="Weathernews LiVE" group-title="Japan - News & Weather",Weathernews LiVE (ウェザーニュースLiVE)
-https://movie.mcas.jp/mcas/wn1_2/master.m3u8
-#EXTINF:-1 tvg-id="NipponTVNews24.jp" tvg-name="Nippon TV News24" group-title="Japan - News & Weather",Nippon TV News24 (日テレNEWS24)
-https://n24-cdn-live.ntv.co.jp/ch01/index.m3u8
-#EXTINF:-1 tvg-id="TBSNEWSDIG.jp" tvg-name="TBS NEWS DIG" group-title="Japan - News & Weather",TBS NEWS DIG
-https://newsdig.tbs.co.jp/list/live/index.m3u8
-#EXTINF:-1 tvg-id="ANNNews.jp" tvg-name="ANN News" group-title="Japan - News & Weather",ANN News (TV Asahi)
-https://raw.githubusercontent.com/luongz/iptv-jp/main/streams/ann-news.m3u8
-#EXTINF:-1 tvg-id="FNNPrimeOnline.jp" tvg-name="FNN News" group-title="Japan - News & Weather",FNN Live News (Fuji TV)
-https://raw.githubusercontent.com/luongz/iptv-jp/main/streams/fnn-news.m3u8
-
-# ==========================================
-# NHÓM 4: KÊNH ĐỊA PHƯƠNG & KÊNH CHUYÊN BIỆT (KHÔNG SHOPPING)
-# ==========================================
-#EXTINF:-1 tvg-id="TokyoMX1.jp" tvg-name="Tokyo MX1" group-title="Japan - Local & Entertainment",Tokyo MX1
-https://raw.githubusercontent.com/luongz/iptv-jp/main/streams/tokyo-mx1.m3u8
-#EXTINF:-1 tvg-id="TokyoMX2.jp" tvg-name="Tokyo MX2" group-title="Japan - Local & Entertainment",Tokyo MX2
-https://raw.githubusercontent.com/luongz/iptv-jp/main/streams/tokyo-mx2.m3u8
-#EXTINF:-1 tvg-id="TVKanagawa.jp" tvg-name="tvk" group-title="Japan - Local & Entertainment",TV Kanagawa (tvk)
-https://raw.githubusercontent.com/luongz/iptv-jp/main/streams/tvk.m3u8
-#EXTINF:-1 tvg-id="SunTV.jp" tvg-name="Sun TV" group-title="Japan - Local & Entertainment",Sun TV (サンテレビ)
-https://raw.githubusercontent.com/luongz/iptv-jp/main/streams/sun-tv.m3u8
-#EXTINF:-1 tvg-id="KBSKyoto.jp" tvg-name="KBS Kyoto" group-title="Japan - Local & Entertainment",KBS Kyoto (KBS京都)
-https://raw.githubusercontent.com/luongz/iptv-jp/main/streams/kbs-kyoto.m3u8
-#EXTINF:-1 tvg-id="StockVoiceTV.jp" tvg-name="Stock Voice TV" group-title="Japan - Local & Entertainment",Stock Voice TV (Kinh tế / Chứng khoán)
-https://raw.githubusercontent.com/luongz/iptv-jp/main/streams/stock-voice.m3u8
 
 
 
 
-
+https://raw.githubusercontent.com/khanh71/All-In-One-IPTV/main/http-iptv.m3u
 
 #EXTINF:-1 group-title="CS" tvg-id="pigoo" tvg-logo="https://www.lyngsat.com/logo/tv/pp/pigoo-jp.png",Pigoo (NSFW)
 https://nl.utako.moe/pigoo/index.m3u8
