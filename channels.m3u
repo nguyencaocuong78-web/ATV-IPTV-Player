@@ -40,8 +40,7 @@ http://103.255.250.188:5002/bs24.m3u8?channel=zhongying&gid=bs24&token=guoziyun
 #EXTINF:-1 tvg-id="FujiTV.jp@JOCXDTV" tvg-logo="https://i.imgur.com/sEWDmMD.png" http-referrer="https://mov3.co/" group-title="General",Fuji TV [Not 24/7]
 #EXTVLCOPT:http-referrer=https://mov3.co/
 https://fujitv4.mov3.co/hls/fujitv.m3u8
-#EXTINF:-1 tvg-id="GSTV.jp@SD" tvg-logo="https://i.imgur.com/ECnVG5I.png" group-title="Shop",GSTV (720p)
-https://japaneast.av.mk.io/mediakindcdn-mediakind/ca01a143-f823-4432-b670-c22ff9643ce4/index.qfm/manifest(format=m3u8-cmaf)
+
 #EXTINF:-1 tvg-id="MNBWorld.mn@SD" tvg-logo="https://www.mongolsat.mn/assets/img/channel/22.png" http-user-agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/144.0.0.0 Safari/537.36" group-title="General",MNB World (1080p)
 #EXTVLCOPT:http-user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/144.0.0.0 Safari/537.36
 https://cdn4.skygo.mn/live/disk1/MNB_World/DASH-FTA/MNB_World.mpd
@@ -52,12 +51,10 @@ https://tv-stream-test.daydreamer-json.cc/fe8bf835820fb530467f75a9cb761504/maste
 #EXTINF:-1 tvg-id="NipponTV.jp@JOAXDTV" tvg-logo="https://i.imgur.com/IxD8V5X.png" http-referrer="https://mov3.co/" group-title="General",Nippon TV
 #EXTVLCOPT:http-referrer=https://mov3.co/
 https://ntv5.mov3.co/hls/ntv.m3u8
-#EXTINF:-1 tvg-id="QVC.jp@SD" tvg-logo="https://i.imgur.com/6TWUVrh.png" group-title="Shop",QVC (Japan) (1080p)
-https://d1flvb4iqlercm.cloudfront.net/live/live_1080p_2nd.m3u8
+
 #EXTINF:-1 tvg-id="SakuranboTV.jp@JOCYDTV" tvg-logo="https://upload.wikimedia.org/wikipedia/commons/a/a8/SAY_logo_1997.svg" group-title="General",Sakuranbo TV (1080i)
 https://tv-stream-test.daydreamer-json.cc/stream/bd2dd29080c36c9b01338d329156febe/master.m3u8
-#EXTINF:-1 tvg-id="ShopChannel.jp@SD" tvg-logo="https://www.shopch.jp/com/images/common/logo_2021.png" group-title="Shop",Shop Channel (1080p) [Not 24/7]
-https://stream3.shopch.jp/HLS/master.m3u8
+
 #EXTINF:-1 tvg-id="TVAsahi.jp@JOEXDTV" tvg-logo="https://i.imgur.com/YCqB5Kj.png" http-referrer="https://mov3.co/" group-title="General",TV Asahi [Not 24/7]
 #EXTVLCOPT:http-referrer=https://mov3.co/
 https://tvasahi.mov3.co/hls/tvasahi.m3u8
@@ -73,6 +70,105 @@ https://tv-stream-test.daydreamer-json.cc/stream/407fd00ebd2a059c9cd1ea3fa715609
 
 
 
-
+#PLAYLIST: Chinese-language channels - IPv4 candidates
+#COMMENT: Sources selected from a public ffprobe-checked playlist; not individually tested from Vietnam.
+#EXTINF:-1 group-title="中国大陆-CCTV",CCTV-1 综合
+http://74.91.26.218:82/live/cctv1hd.m3u8
+#EXTINF:-1 group-title="中国大陆-CCTV",CCTV-1 综合 (dự phòng 2)
+http://198.204.228.26/live/cctv1hd.m3u8
+#EXTINF:-1 group-title="中国大陆-CCTV",CCTV-1 综合 (dự phòng 3)
+http://120.40.39.246:352/newlive/live/hls/1/live.m3u8
+#EXTINF:-1 group-title="中国大陆-CCTV",CCTV-2 财经
+http://173.208.234.146/live/cctv2.m3u8
+#EXTINF:-1 group-title="中国大陆-CCTV",CCTV-2 财经 (dự phòng 2)
+http://74.91.26.218:82/live/cctv2hd.m3u8
+#EXTINF:-1 group-title="中国大陆-CCTV",CCTV-2 财经 (dự phòng 3)
+http://shangyan-livod-cdn.cmsrict.com/gitv_live/G_CCTV-2-HQ/G_CCTV-2-HQ.m3u8
+#EXTINF:-1 group-title="中国大陆-CCTV",CCTV-3 综艺
+http://120.40.39.246:352/newlive/live/hls/3/live.m3u8
+#EXTINF:-1 group-title="中国大陆-CCTV",CCTV-3 综艺 (dự phòng 2)
+http://74.91.26.218:82/live/cctv3hd.m3u8
+#EXTINF:-1 group-title="中国大陆-CCTV",CCTV-3 综艺 (dự phòng 3)
+http://120.198.95.220:9901/tsfile/live/1017_1.m3u8?key=txiptv&playlive=1&down=1
+#EXTINF:-1 group-title="中国大陆-CCTV",CCTV-4 中文国际
+http://173.208.212.130:8181/1080p/cctv4.m3u8
+#EXTINF:-1 group-title="中国大陆-CCTV",CCTV-4 中文国际 (dự phòng 2)
+http://107.150.60.122/live/cctv4hd.m3u8
+#EXTINF:-1 group-title="中国大陆-CCTV",CCTV-4 中文国际 (dự phòng 3)
+http://74.91.26.218:82/live/cctv4hd.m3u8
+#EXTINF:-1 group-title="中国大陆-CCTV",CCTV-5 体育
+http://107.150.60.122/live/cctv5hd.m3u8
+#EXTINF:-1 group-title="中国大陆-CCTV",CCTV-5 体育 (dự phòng 2)
+http://38.75.136.137:98/gslb/dsdqpub/cctv5p.m3u8?auth=testpub
+#EXTINF:-1 group-title="中国大陆-CCTV",CCTV-6 电影
+http://183.11.239.36:808/hls/94/index.m3u8
+#EXTINF:-1 group-title="中国大陆-CCTV",CCTV-6 电影 (dự phòng 2)
+http://74.91.26.218:82/live/cctv6hd.m3u8
+#EXTINF:-1 group-title="中国大陆-CCTV",CCTV-7 国防军事
+http://112.46.85.60:8009/hls/504/index.m3u8
+#EXTINF:-1 group-title="中国大陆-CCTV",CCTV-7 国防军事 (dự phòng 2)
+http://39.165.39.49:85/tsfile/live/1007_1.m3u8?key=txiptv&playlive=0&authid=0
+#EXTINF:-1 group-title="中国大陆-CCTV",CCTV-7 国防军事 (dự phòng 3)
+http://107.150.60.122/live/cctv7hd.m3u8
+#EXTINF:-1 group-title="中国大陆-CCTV",CCTV-8 电视剧
+http://74.91.26.218:82/live/cctv8hd.m3u8
+#EXTINF:-1 group-title="中国大陆-CCTV",CCTV-9 纪录
+http://112.46.85.60:8009/hls/509/index.m3u8
+#EXTINF:-1 group-title="中国大陆-CCTV",CCTV-9 纪录 (dự phòng 2)
+http://192.151.150.154/live/cctv9hd.m3u8
+#EXTINF:-1 group-title="中国大陆-CCTV",CCTV-9 纪录 (dự phòng 3)
+http://74.91.26.218:82/live/cctv9hd.m3u8
+#EXTINF:-1 group-title="中国大陆-CCTV",CCTV-10 科教
+http://59.39.89.130:60901/tsfile/live/0010_1.m3u8?key=txiptv&playlive=1&authid=0
+#EXTINF:-1 group-title="中国大陆-CCTV",CCTV-10 科教 (dự phòng 2)
+http://39.165.39.49:85/tsfile/live/1010_1.m3u8?key=txiptv&playlive=0&authid=0
+#EXTINF:-1 group-title="中国大陆-CCTV",CCTV-10 科教 (dự phòng 3)
+http://74.91.26.218:82/live/cctv10hd.m3u8
+#EXTINF:-1 group-title="中国大陆-CCTV",CCTV-11 戏曲
+http://39.165.39.49:85/tsfile/live/1011_1.m3u8?key=txiptv&playlive=0&authid=0
+#EXTINF:-1 group-title="中国大陆-CCTV",CCTV-11 戏曲 (dự phòng 2)
+http://74.91.26.218:82/live/cctv11hd.m3u8
+#EXTINF:-1 group-title="中国大陆-CCTV",CCTV-12 社会与法
+http://112.46.85.60:8009/hls/507/index.m3u8
+#EXTINF:-1 group-title="中国大陆-CCTV",CCTV-12 社会与法 (dự phòng 2)
+http://74.91.26.218:82/live/cctv12hd.m3u8
+#EXTINF:-1 group-title="中国大陆-CCTV",CCTV-13 新闻
+http://ali-m-l.cztv.com/channels/lantian/channel21/1080p.m3u8
+#EXTINF:-1 group-title="中国大陆-CCTV",CCTV-13 新闻 (dự phòng 2)
+http://39.165.39.49:85/tsfile/live/1084_1.m3u8?key=txiptv&playlive=0&authid=0
+#EXTINF:-1 group-title="中国大陆-CCTV",CCTV-13 新闻 (dự phòng 3)
+http://74.91.26.218:82/live/cctv13hd.m3u8
+#EXTINF:-1 group-title="中国大陆-CCTV",CCTV-14 少儿
+http://39.165.39.49:85/tsfile/live/1085_1.m3u8?key=txiptv&playlive=0&authid=0
+#EXTINF:-1 group-title="中国大陆-CCTV",CCTV-14 少儿 (dự phòng 2)
+http://74.91.26.218:82/live/cctv14hd.m3u8
+#EXTINF:-1 group-title="中国大陆-CCTV",CCTV-14 少儿 (dự phòng 3)
+http://204.12.221.218:8181/3m1080p/cctv14.m3u8
+#EXTINF:-1 group-title="中国大陆-CCTV",CCTV-15 音乐
+http://74.91.26.218:82/live/cctv15hd.m3u8
+#EXTINF:-1 group-title="中国大陆-CCTV",CCTV-15 音乐 (dự phòng 2)
+http://gmxw.7766.org:808/hls/102/index.m3u8
+#EXTINF:-1 group-title="中国大陆-CCTV",CCTV-16 奥林匹克
+http://183.11.239.36:808/hls/169/index.m3u8
+#EXTINF:-1 group-title="中国大陆-卫视",北京卫视
+http://39.165.39.49:85/tsfile/live/1130_1.m3u8?key=txiptv&playlive=0&authid=0
+#EXTINF:-1 group-title="中国大陆-卫视",江苏卫视
+http://204.12.221.218:8181/3m1080p/jsws.m3u8
+#EXTINF:-1 group-title="香港",凤凰电影
+http://221.7.175.154:8445/tsfile/live/1022_1.m3u8?key=txiptv&playlive=1&authid=0
+#EXTINF:-1 group-title="台湾",TVBS 新闻台
+http://61.221.215.25:8800/hls/9/index.m3u8
+#EXTINF:-1 group-title="台湾",台视新闻
+http://38.64.72.148/hls/modn/list/4013/chunklist1.m3u8
+#EXTINF:-1 group-title="台湾",TVBS 亚洲
+http://38.64.72.148/hls/modn/list/4005/chunklist1.m3u8
+#EXTINF:-1 group-title="台湾",三立戏剧
+http://61.221.215.25:8800/hls/41/index.m3u8
+#EXTINF:-1 group-title="台湾",中视
+http://37.27.111.214:8080/live/7/hls.m3u8
+#EXTINF:-1 group-title="台湾",公视
+https://epg.pw/stream/5c0663273403c40461cd1ae04cc5cfa4bb9d5d626270d5ec1754aeb554c3020b.m3u8
+#EXTINF:-1 group-title="台湾",台视
+http://38.64.72.148/hls/modn/list/4013/chunklist0.m3u8
 
 
