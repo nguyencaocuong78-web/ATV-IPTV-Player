@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -57,6 +58,12 @@ class MainActivity : AppCompatActivity() {
     private lateinit var adapter: ChannelAdapter
 
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private val overlayHandler = Handler(Looper.getMainLooper())
+    private val hideBottomOverlayRunnable = Runnable {
+        if (!isFinishing && !isDestroyed && bottomOverlay.visibility == View.VISIBLE) {
+            bottomOverlay.visibility = View.GONE
+        }
+    }
 
     private val DEFAULT_M3U_URL =
         "https://raw.githubusercontent.com/nguyencaocuong78-web/ATV-IPTV-Player/main/channels.m3u"
@@ -67,6 +74,7 @@ class MainActivity : AppCompatActivity() {
     private var currentTabIndex = 0
     private var currentChannelIndex = 0
     private var activeChannel: Channel? = null
+    private var isEnglishLang = false
 
     private val favoriteUrls = mutableSetOf<String>()
     private val numberBuffer = StringBuilder()
@@ -106,7 +114,7 @@ class MainActivity : AppCompatActivity() {
         }
         rvChannels.layoutParams = rvChannels.layoutParams.apply {
             val density = resources.displayMetrics.density
-            width = (360 * density).toInt()
+            width = (380 * density).toInt()
         }
         rvChannels.isFocusable = true
         rvChannels.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
@@ -129,20 +137,97 @@ class MainActivity : AppCompatActivity() {
         }
 
         rvChannels.layoutManager = LinearLayoutManager(this)
-        adapter = ChannelAdapter(emptyList()) { channel ->
+        adapter = ChannelAdapter(emptyList(), isEnglishLang) { channel ->
             playChannel(channel)
             hideAllMenus()
         }
         rvChannels.adapter = adapter
 
-        findViewById<Button>(R.id.btnSubtitle).setOnClickListener { toggleSubtitle() }
+        styleBottomActionButtons()
+
+        findViewById<Button>(R.id.btnSubtitle).setOnClickListener {
+            resetBottomOverlayTimer()
+            toggleSubtitle()
+        }
         findViewById<Button>(R.id.btnEpg).setOnClickListener {
+            resetBottomOverlayTimer()
             val ch = activeChannel
-            val msg = if (ch != null) "EPG: ${ch.name} (${ch.group})" else "EPG: Đang chờ chọn kênh"
+            val msg = if (ch != null) {
+                val grp = GroupLocalization.localize(ch.group, isEnglishLang)
+                "EPG: ${ch.name} ($grp)"
+            } else {
+                "EPG: --"
+            }
             Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
         }
-        findViewById<Button>(R.id.btnFavorite).setOnClickListener { toggleCurrentFavorite() }
-        findViewById<Button>(R.id.btnOptions).setOnClickListener { showOptionsDialog() }
+        findViewById<Button>(R.id.btnFavorite).setOnClickListener {
+            resetBottomOverlayTimer()
+            toggleCurrentFavorite()
+        }
+        findViewById<Button>(R.id.btnOptions).setOnClickListener {
+            cancelBottomOverlayTimer()
+            showOptionsDialog()
+        }
+    }
+
+    private fun styleBottomActionButtons() {
+        val density = resources.displayMetrics.density
+        val buttonIds = listOf(
+            R.id.btnSubtitle,
+            R.id.btnEpg,
+            R.id.btnFavorite,
+            R.id.btnOptions
+        )
+        for (id in buttonIds) {
+            val btn = findViewById<Button>(id) ?: continue
+            val bg = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = 8f * density
+                setColor(Color.parseColor("#CC1B263B"))
+                setStroke((1.5f * density).toInt(), Color.parseColor("#80FFFFFF"))
+            }
+            btn.background = bg
+            btn.setTextColor(Color.WHITE)
+            btn.isAllCaps = false
+            btn.textSize = 13f
+            btn.setPadding(
+                (18 * density).toInt(),
+                (8 * density).toInt(),
+                (18 * density).toInt(),
+                (8 * density).toInt()
+            )
+            btn.setOnFocusChangeListener { v, hasFocus ->
+                resetBottomOverlayTimer()
+                val focusBg = GradientDrawable().apply {
+                    shape = GradientDrawable.RECTANGLE
+                    cornerRadius = 8f * density
+                    setColor(if (hasFocus) Color.parseColor("#E61E88E5") else Color.parseColor("#CC1B263B"))
+                    setStroke(
+                        (if (hasFocus) 2.5f else 1.5f) * density.toInt(),
+                        if (hasFocus) Color.WHITE else Color.parseColor("#80FFFFFF")
+                    )
+                }
+                v.background = focusBg
+            }
+        }
+    }
+
+    private fun showBottomOverlayWithAutoHide() {
+        activeChannel?.let { updateBottomChannelInfo(it) }
+        styleBottomActionButtons()
+        activeChannel?.let { updateFavoriteButtonText(it) }
+        bottomOverlay.visibility = View.VISIBLE
+        findViewById<Button>(R.id.btnSubtitle).requestFocus()
+        resetBottomOverlayTimer()
+    }
+
+    private fun resetBottomOverlayTimer() {
+        overlayHandler.removeCallbacks(hideBottomOverlayRunnable)
+        overlayHandler.postDelayed(hideBottomOverlayRunnable, 10_000L)
+    }
+
+    private fun cancelBottomOverlayTimer() {
+        overlayHandler.removeCallbacks(hideBottomOverlayRunnable)
     }
 
     private fun initPlayer() {
@@ -157,7 +242,7 @@ class MainActivity : AppCompatActivity() {
                     else -> 1
                 }
                 refreshStreamQualityLabel()
-                adapter.updateData(displayedChannels, activeChannel?.url, currentSignalBars)
+                adapter.updateData(displayedChannels, activeChannel?.url, currentSignalBars, isEnglishLang)
             }
 
             override fun onVideoSizeChanged(videoSize: VideoSize) {
@@ -187,7 +272,7 @@ class MainActivity : AppCompatActivity() {
                     }
                 }
                 refreshStreamQualityLabel()
-                adapter.updateData(displayedChannels, activeChannel?.url, currentSignalBars)
+                adapter.updateData(displayedChannels, activeChannel?.url, currentSignalBars, isEnglishLang)
             }
         })
     }
@@ -195,11 +280,12 @@ class MainActivity : AppCompatActivity() {
     private fun refreshStreamQualityLabel() {
         val current = activeChannel ?: return
         val timeNow = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
+        val localizedGroup = GroupLocalization.localize(current.group, isEnglishLang)
 
         val parts = mutableListOf<String>()
         if (currentBitrateText.isNotEmpty()) parts.add(currentBitrateText)
         if (currentResolutionText.isNotEmpty()) parts.add(currentResolutionText)
-        parts.add(current.group)
+        parts.add(localizedGroup)
         parts.add(timeNow)
 
         tvStreamQuality.text = "📶 " + parts.joinToString(" • ")
@@ -249,29 +335,64 @@ class MainActivity : AppCompatActivity() {
 
         tabKeys.addAll(dynamicGroups)
 
+        val density = resources.displayMetrics.density
         for ((idx, key) in tabKeys.withIndex()) {
             val count = when (key) {
                 "ALL" -> allChannels.size
                 "FAV" -> allChannels.count { favoriteUrls.contains(it.url) }
                 else -> allChannels.count { it.group == key }
             }
-            val label = when (key) {
-                "ALL" -> "${getString(R.string.cat_all)} ($count)"
-                "FAV" -> "${getString(R.string.cat_fav)} ($count)"
-                else -> "$key ($count)"
+            val displayGroupName = when (key) {
+                "ALL" -> getString(R.string.cat_all)
+                "FAV" -> getString(R.string.cat_fav)
+                else -> GroupLocalization.localize(key, isEnglishLang)
             }
 
             val btn = Button(this).apply {
-                text = label
-                textSize = 12f
+                text = "$displayGroupName ($count)"
+                textSize = 12.5f
                 isAllCaps = false
                 minWidth = 0
                 minimumWidth = 0
-                setTextColor(Color.BLACK)
-                setPadding(18, 6, 18, 6)
+                val params = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply {
+                    marginEnd = (6 * density).toInt()
+                }
+                layoutParams = params
+                setPadding(
+                    (16 * density).toInt(),
+                    (6 * density).toInt(),
+                    (16 * density).toInt(),
+                    (6 * density).toInt()
+                )
                 setOnClickListener { selectTabByIndex(idx) }
             }
             groupContainer.addView(btn)
+        }
+        applyTabHighlight()
+    }
+
+    private fun applyTabHighlight() {
+        val density = resources.displayMetrics.density
+        for (i in 0 until groupContainer.childCount) {
+            val child = groupContainer.getChildAt(i) as? Button ?: continue
+            val isSelected = i == currentTabIndex
+            val shape = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = 6f * density
+                if (isSelected) {
+                    setColor(Color.parseColor("#FFFFFF"))
+                    setStroke((2f * density).toInt(), Color.parseColor("#1E88E5"))
+                } else {
+                    setColor(Color.parseColor("#B3161F30"))
+                    setStroke((1f * density).toInt(), Color.parseColor("#66FFFFFF"))
+                }
+            }
+            child.background = shape
+            child.setTextColor(if (isSelected) Color.parseColor("#0D1321") else Color.parseColor("#FFFFFF"))
+            child.paint.isFakeBoldText = isSelected
         }
     }
 
@@ -280,15 +401,13 @@ class MainActivity : AppCompatActivity() {
         currentTabIndex = ((index % tabKeys.size) + tabKeys.size) % tabKeys.size
         val selectedKey = tabKeys[currentTabIndex]
 
-        for (i in 0 until groupContainer.childCount) {
-            val child = groupContainer.getChildAt(i)
-            val isSelected = i == currentTabIndex
-            child.setBackgroundColor(if (isSelected) Color.WHITE else Color.TRANSPARENT)
-            if (isSelected && groupContainer.parent is HorizontalScrollView) {
-                val hScroll = groupContainer.parent as HorizontalScrollView
-                hScroll.post {
-                    hScroll.smoothScrollTo((child.left - 40).coerceAtLeast(0), 0)
-                }
+        applyTabHighlight()
+
+        val selectedChild = groupContainer.getChildAt(currentTabIndex)
+        if (selectedChild != null && groupContainer.parent is HorizontalScrollView) {
+            val hScroll = groupContainer.parent as HorizontalScrollView
+            hScroll.post {
+                hScroll.smoothScrollTo((selectedChild.left - 40).coerceAtLeast(0), 0)
             }
         }
 
@@ -297,7 +416,7 @@ class MainActivity : AppCompatActivity() {
             "FAV" -> allChannels.filter { favoriteUrls.contains(it.url) }
             else -> allChannels.filter { it.group == selectedKey }
         }
-        adapter.updateData(displayedChannels, activeChannel?.url, currentSignalBars)
+        adapter.updateData(displayedChannels, activeChannel?.url, currentSignalBars, isEnglishLang)
         if (displayedChannels.isNotEmpty()) {
             rvChannels.scrollToPosition(0)
         }
@@ -306,13 +425,16 @@ class MainActivity : AppCompatActivity() {
     private fun updateBottomChannelInfo(channel: Channel) {
         findViewById<TextView>(R.id.tvCurrentNumber).text = String.format("%02d", channel.number)
         findViewById<TextView>(R.id.tvCurrentName).text = channel.name
-        findViewById<TextView>(R.id.tvCurrentGroup).text = channel.group
+        findViewById<TextView>(R.id.tvCurrentGroup).text =
+            GroupLocalization.localize(channel.group, isEnglishLang)
         val logoView = findViewById<ImageView>(R.id.ivCurrentLogo)
         val density = resources.displayMetrics.density
         logoView.layoutParams = logoView.layoutParams.apply {
-            width = (68 * density).toInt()
-            height = (34 * density).toInt()
+            width = (88 * density).toInt()
+            height = (36 * density).toInt()
         }
+        logoView.minimumWidth = (88 * density).toInt()
+        logoView.setPadding(3, 2, 3, 2)
         logoView.scaleType = ImageView.ScaleType.FIT_CENTER
         val cleanLogo = channel.logo.trim()
         if (cleanLogo.isNotEmpty()) {
@@ -343,7 +465,7 @@ class MainActivity : AppCompatActivity() {
                 .apply()
 
             updateBottomChannelInfo(channel)
-            adapter.updateData(displayedChannels, activeChannel?.url, currentSignalBars)
+            adapter.updateData(displayedChannels, activeChannel?.url, currentSignalBars, isEnglishLang)
 
             val mediaItem = MediaItem.fromUri(channel.url)
             player.stop()
@@ -363,6 +485,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun hideAllMenus() {
+        cancelBottomOverlayTimer()
         leftDrawer.visibility = View.GONE
         bottomOverlay.visibility = View.GONE
     }
@@ -370,6 +493,10 @@ class MainActivity : AppCompatActivity() {
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (event.action == KeyEvent.ACTION_DOWN) {
             val keyCode = event.keyCode
+
+            if (bottomOverlay.visibility == View.VISIBLE) {
+                resetBottomOverlayTimer()
+            }
 
             if (keyCode in KeyEvent.KEYCODE_0..KeyEvent.KEYCODE_9) {
                 handleNumberInput(keyCode - KeyEvent.KEYCODE_0)
@@ -405,9 +532,7 @@ class MainActivity : AppCompatActivity() {
                     return true
                 }
                 if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT) {
-                    activeChannel?.let { updateBottomChannelInfo(it) }
-                    bottomOverlay.visibility = View.VISIBLE
-                    findViewById<Button>(R.id.btnSubtitle).requestFocus()
+                    showBottomOverlayWithAutoHide()
                     return true
                 }
                 if (keyCode == KeyEvent.KEYCODE_DPAD_UP) {
@@ -431,6 +556,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun openChannelDrawer() {
+        cancelBottomOverlayTimer()
         bottomOverlay.visibility = View.GONE
         leftDrawer.visibility = View.VISIBLE
         val posInDisplayed = displayedChannels.indexOfFirst { it.url == activeChannel?.url }
@@ -552,6 +678,7 @@ class MainActivity : AppCompatActivity() {
     private fun applySavedLocale() {
         val lang = getSharedPreferences("atv_prefs", Context.MODE_PRIVATE)
             .getString("lang", "vi") ?: "vi"
+        isEnglishLang = lang.equals("en", ignoreCase = true)
         val locale = Locale(lang)
         Locale.setDefault(locale)
         val config = Configuration(resources.configuration)
@@ -778,6 +905,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
+        cancelBottomOverlayTimer()
         player.release()
     }
 }
