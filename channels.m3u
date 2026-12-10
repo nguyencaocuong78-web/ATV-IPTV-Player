@@ -1,6 +1,6 @@
 #EXTM3U url-tvg="https://epg.io.vn/epg.xml,https://iptv-org.github.io/epg/guides/in.xml,https://iptv-org.github.io/epg/guides/kr.xml,https://epgshare01.online/epgshare01/epg_ripper_JP1.xml.gz,https://epgshare01.online/epgshare01/epg_ripper_JP2.xml.gz,https://epgshare01.online/epgshare01/epg_ripper_KR1.xml.gz" x-tvg-url="https://epg.io.vn/epg.xml,https://iptv-org.github.io/epg/guides/in.xml,https://iptv-org.github.io/epg/guides/kr.xml,https://epgshare01.online/epgshare01/epg_ripper_JP1.xml.gz,https://epgshare01.online/epgshare01/epg_ripper_JP2.xml.gz,https://epgshare01.online/epgshare01/epg_ripper_KR1.xml.gz"
 
-#EXTINF:-1 tvg-id="vtv1hd" tvg-logo="https://i.postimg.cc/F1nZ7403/VTV1.png" group-title="Vietnam",VTV1
+#EXTINF:-1 tvg-id="vtv1hd" tvg-logo="https://github.com/ThanhNamLe123/VTV-Logos/blob/main/VTV1%20Logo%202008-2012.svg" group-title="Vietnam",VTV1
 https://luuchieu.truyenhinhso.vn/media/live/C90B082632CD4A75F4B3EDB3/index.m3u8
 #EXTINF:-1 tvg-id="vtv2hd" tvg-logo="https://i.postimg.cc/t15dyQX4/VTV2.png" group-title="Vietnam",VTV2
 https://vtvgolive-sctvdrm.vtvdigital.vn/manifest/vtv2/master.m3u8
