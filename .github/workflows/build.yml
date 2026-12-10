@@ -5,11 +5,16 @@ on:
     branches: [ "main" ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -42,3 +47,57 @@ jobs:
         with:
           name: ATV-IPTV-Player-APK
           path: app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Auto Update README.md
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          TIME=$(TZ='Asia/Ho_Chi_Minh' date '+%Y-%m-%d %H:%M:%S')
+          SHORT_SHA=$(git rev-parse --short HEAD)
+          COMMIT_MSG=$(git log -1 --pretty=%B | tr '\n' ' ')
+          CHANGED_FILES=$(git diff-tree --no-commit-id --name-only -r HEAD | tr '\n' ', ' | sed 's/,$//')
+
+          if [ ! -f README.md ]; then
+            cat << 'EOF' > README.md
+          # ATV-IPTV-Player
+
+          Ứng dụng xem IPTV trên Android TV (`com.example.atvplayer`), build tự động qua GitHub Actions.
+
+          ## Cấu trúc dự án
+          - `.github/workflows/build.yml`: Workflow tự động build APK và cập nhật tài liệu này.
+          - `app/`: Mã nguồn Kotlin (`MainActivity.kt`), tài nguyên giao diện và cấu hình module.
+          - `channels.m3u`: Danh sách kênh IPTV.
+          - `build.gradle.kts`, `settings.gradle.kts`, `gradle.properties`: Cấu hình Gradle.
+
+          ## Nhật ký cập nhật tự động
+          EOF
+          fi
+
+          AI_SUMMARY=""
+          if [ -n "$GEMINI_API_KEY" ]; then
+            DIFF_CONTENT=$(git show --stat HEAD | head -n 40)
+            PROMPT="Tóm tắt ngắn gọn bằng tiếng Việt (tối đa 3 gạch đầu dòng, không chào hỏi) những thay đổi kỹ thuật trong lần build này của app Android TV IPTV Player dựa trên commit message '$COMMIT_MSG' và thay đổi sau:\n$DIFF_CONTENT"
+
+            RESPONSE=$(curl -s "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=$GEMINI_API_KEY" \
+              -H 'Content-Type: application/json' \
+              -d "$(jq -n --arg p "$PROMPT" '{contents: [{parts: [{text: $p}]}]}')")
+
+            AI_SUMMARY=$(echo "$RESPONSE" | jq -r '.candidates[0].content.parts[0].text // empty')
+          fi
+
+          {
+            echo ""
+            echo "### Build \`$SHORT_SHA\` — $TIME (GMT+7)"
+            echo "- **Commit:** $COMMIT_MSG"
+            echo "- **File thay đổi:** \`${CHANGED_FILES:-Không có}\`"
+            if [ -n "$AI_SUMMARY" ]; then
+              echo "- **Tóm tắt AI:**"
+              echo "$AI_SUMMARY"
+            fi
+          } >> README.md
+
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add README.md
+          git diff --staged --quiet || git commit -m "docs: tự động cập nhật README.md sau build $SHORT_SHA [skip ci]"
+          git push
