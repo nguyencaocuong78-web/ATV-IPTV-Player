@@ -37,3 +37,7 @@
 ### Build `b3e421f` — 2026-12-10 13:41:16 (GMT+7)
 - **Commit:** Rename app-logo.png to app_logo.png 
 - **File thay đổi:** `app/src/main/res/drawable/app-logo.png,app/src/main/res/drawable/app_logo.png`
+
+### Build `c4860bc` — 2026-12-10 13:53:25 (GMT+7)
+- **Commit:** Update channels.m3u 
+- **File thay đổi:** `channels.m3u`
