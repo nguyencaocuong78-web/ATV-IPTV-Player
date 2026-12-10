@@ -15,7 +15,7 @@
 
     <TextView
         android:id="@+id/tvChannelNumber"
-        android:layout_width="36dp"
+        android:layout_width="34dp"
         android:layout_height="wrap_content"
         android:duplicateParentState="true"
         android:text="01"
@@ -25,8 +25,8 @@
 
     <ImageView
         android:id="@+id/ivChannelLogo"
-        android:layout_width="56dp"
-        android:layout_height="28dp"
+        android:layout_width="76dp"
+        android:layout_height="32dp"
         android:layout_marginEnd="10dp"
         android:adjustViewBounds="true"
         android:background="#26FFFFFF"
@@ -53,7 +53,7 @@
         android:id="@+id/tvSignal"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginHorizontal="8dp"
+        android:layout_marginHorizontal="6dp"
         android:duplicateParentState="true"
         android:text="▂▄▆ "
         android:textSize="12sp"
