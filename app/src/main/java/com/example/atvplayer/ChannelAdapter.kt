@@ -12,7 +12,7 @@ import coil.size.Scale
 
 class ChannelAdapter(
     private var items: List<Channel>,
-    private val isEnglish: Boolean = false,
+    private var isEnglish: Boolean = false,
     private val onItemClick: (Channel) -> Unit
 ) : RecyclerView.Adapter<ChannelAdapter.ChannelViewHolder>() {
 
@@ -28,6 +28,7 @@ class ChannelAdapter(
         items = newItems
         playingUrl = activeUrl
         signalBars = bars
+        isEnglish = english
         notifyDataSetChanged()
     }
 
@@ -43,13 +44,18 @@ class ChannelAdapter(
         holder.tvName.text = channel.name
         holder.tvGroupTag.text = GroupLocalization.localize(channel.group, isEnglish)
 
+        val isVtv = channel.name.contains("VTV", ignoreCase = true)
+        val targetWidthDp = if (isVtv) 104 else 76
+        val targetHeightDp = 32
+
         val density = holder.itemView.resources.displayMetrics.density
+        holder.ivLogo.adjustViewBounds = true
         holder.ivLogo.layoutParams = holder.ivLogo.layoutParams.apply {
-            width = (76 * density).toInt()
-            height = (32 * density).toInt()
+            width = (targetWidthDp * density).toInt()
+            height = (targetHeightDp * density).toInt()
         }
-        holder.ivLogo.minimumWidth = (76 * density).toInt()
-        holder.ivLogo.setPadding(2, 2, 2, 2)
+        holder.ivLogo.minimumWidth = (targetWidthDp * density).toInt()
+        holder.ivLogo.setPadding(if (isVtv) 3 else 2, 2, if (isVtv) 3 else 2, 2)
         holder.ivLogo.scaleType = ImageView.ScaleType.FIT_CENTER
 
         val cleanLogo = channel.logo.trim()
@@ -119,9 +125,23 @@ object GroupLocalization {
         "Quốc tế" to "International"
     )
 
+    private val enToViMap = viToEnMap.entries.associate { (vi, en) -> en.lowercase() to vi } + mapOf(
+        "japanese" to "Nhật Bản",
+        "vietnamese" to "Việt Nam",
+        "korean" to "Hàn Quốc",
+        "chinese" to "Trung Quốc",
+        "thai" to "Thái Lan",
+        "movie" to "Phim truyện",
+        "sport" to "Thể thao"
+    )
+
     fun localize(rawGroup: String, isEnglish: Boolean): String {
         val trimmed = rawGroup.trim()
-        if (!isEnglish) return trimmed
-        return viToEnMap[trimmed] ?: trimmed
+        if (trimmed.isEmpty()) return trimmed
+        return if (isEnglish) {
+            viToEnMap[trimmed] ?: trimmed
+        } else {
+            enToViMap[trimmed.lowercase()] ?: trimmed
+        }
     }
 }
