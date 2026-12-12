@@ -14,6 +14,8 @@ import android.os.Environment
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
+import android.text.InputType
+import android.util.Base64
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
@@ -26,7 +28,13 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.Tracks
 import androidx.media3.common.VideoSize
+import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.drm.DefaultDrmSessionManager
+import androidx.media3.exoplayer.drm.DrmSessionManagerProvider
+import androidx.media3.exoplayer.drm.ExoMediaDrm
+import androidx.media3.exoplayer.drm.MediaDrmCallback
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.PlayerView
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -44,6 +52,7 @@ import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.UUID
 
 class MainActivity : AppCompatActivity() {
 
@@ -93,8 +102,23 @@ class MainActivity : AppCompatActivity() {
         initViews()
         initPlayer()
         loadFavorites()
-        fetchChannelsFromRemote(DEFAULT_M3U_URL)
+        fetchChannelsFromRemote(getActiveM3uUrl())
         checkForApkUpdate()
+    }
+
+    private fun getActiveM3uUrl(): String {
+        val savedCustom = getSharedPreferences("atv_prefs", Context.MODE_PRIVATE)
+            .getString("custom_m3u_url", "")
+            ?.trim()
+            .orEmpty()
+        return if (savedCustom.isNotEmpty()) savedCustom else DEFAULT_M3U_URL
+    }
+
+    private fun saveCustomM3uUrl(url: String) {
+        getSharedPreferences("atv_prefs", Context.MODE_PRIVATE)
+            .edit()
+            .putString("custom_m3u_url", url.trim())
+            .apply()
     }
 
     private fun initViews() {
@@ -278,6 +302,66 @@ class MainActivity : AppCompatActivity() {
         })
     }
 
+    private fun hexToBase64Url(hex: String): String {
+        val clean = hex.trim().replace("-", "")
+        val bytes = ByteArray(clean.length / 2) { i ->
+            clean.substring(i * 2, i * 2 + 2).toInt(16).toByte()
+        }
+        return Base64.encodeToString(
+            bytes,
+            Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP
+        )
+    }
+
+    private fun buildClearKeyJson(licenseKey: String): ByteArray? {
+        val parts = licenseKey.split(":")
+        if (parts.size != 2) return null
+        val kidB64 = hexToBase64Url(parts[0])
+        val keyB64 = hexToBase64Url(parts[1])
+        val json = """{"keys":[{"kty":"oct","k":"$keyB64","kid":"$kidB64"}],"type":"temporary"}"""
+        return json.toByteArray(Charsets.UTF_8)
+    }
+
+    private fun buildMediaSourceForChannel(channel: Channel) =
+        DefaultMediaSourceFactory(
+            DefaultHttpDataSource.Factory()
+                .setUserAgent(channel.userAgent.ifBlank { "Mozilla/5.0" })
+                .setAllowCrossProtocolRedirects(true)
+        ).apply {
+            if (channel.licenseType.equals("clearkey", ignoreCase = true) && channel.licenseKey.isNotBlank()) {
+                val keyJsonBytes = buildClearKeyJson(channel.licenseKey)
+                if (keyJsonBytes != null) {
+                    val callback = object : MediaDrmCallback {
+                        override fun executeProvisionRequest(
+                            uuid: UUID,
+                            request: ExoMediaDrm.ProvisionRequest
+                        ): ByteArray = ByteArray(0)
+
+                        override fun executeKeyRequest(
+                            uuid: UUID,
+                            request: ExoMediaDrm.KeyRequest
+                        ): ByteArray = keyJsonBytes
+                    }
+                    val drmSessionManager = DefaultDrmSessionManager.Builder()
+                        .setUuidAndExoMediaDrmProvider(
+                            C.CLEARKEY_UUID,
+                            ExoMediaDrm.AppManagedProvider(null)
+                        )
+                        .build(callback)
+                    setDrmSessionManagerProvider(DrmSessionManagerProvider { drmSessionManager })
+                }
+            }
+        }.createMediaSource(
+            MediaItem.Builder()
+                .setUri(channel.url)
+                .apply {
+                    if (channel.licenseType.equals("clearkey", ignoreCase = true) && channel.licenseKey.isNotBlank()) {
+                        setDrmConfiguration(MediaItem.DrmConfiguration.Builder(C.CLEARKEY_UUID).build())
+                    }
+                }
+                .build()
+        )
+
     private fun refreshStreamQualityLabel() {
         val current = activeChannel ?: return
         val timeNow = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
@@ -437,9 +521,8 @@ class MainActivity : AppCompatActivity() {
         logoView.minimumWidth = (88 * density).toInt()
         logoView.setPadding(3, 2, 3, 2)
         logoView.scaleType = ImageView.ScaleType.FIT_CENTER
-        val cleanLogo = channel.logo.trim()
-        if (cleanLogo.isNotEmpty()) {
-            val finalLogoUrl = if (cleanLogo.startsWith("//")) "https:$cleanLogo" else cleanLogo
+        val finalLogoUrl = LogoResolver.resolve(channel)
+        if (finalLogoUrl.isNotEmpty()) {
             logoView.load(finalLogoUrl) {
                 placeholder(R.drawable.app_logo)
                 error(R.drawable.app_logo)
@@ -468,10 +551,10 @@ class MainActivity : AppCompatActivity() {
             updateBottomChannelInfo(channel)
             adapter.updateData(displayedChannels, activeChannel?.url, currentSignalBars, isEnglishLang)
 
-            val mediaItem = MediaItem.fromUri(channel.url)
+            val mediaSource = buildMediaSourceForChannel(channel)
             player.stop()
             player.clearMediaItems()
-            player.setMediaItem(mediaItem)
+            player.setMediaSource(mediaSource)
             player.prepare()
             player.playWhenReady = true
         } catch (e: Exception) {
@@ -637,19 +720,81 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showOptionsDialog() {
+        val density = resources.displayMetrics.density
+        val padH = (24 * density).toInt()
+        val padV = (16 * density).toInt()
+        val gap = (10 * density).toInt()
+
         val layout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(48, 32, 48, 32)
+            setPadding(padH, padV, padH, padV)
+        }
+
+        val tvM3uLabel = TextView(this).apply {
+            text = "Link M3U bên ngoài (để trống = mặc định):"
+            textSize = 13f
+            setPadding(0, 0, 0, gap / 2)
+        }
+
+        val etCustomM3u = EditText(this).apply {
+            hint = "https://example.com/playlist.m3u"
+            setText(
+                getSharedPreferences("atv_prefs", Context.MODE_PRIVATE)
+                    .getString("custom_m3u_url", "")
+                    .orEmpty()
+            )
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+            singleLine = true
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                bottomMargin = gap
+            }
+        }
+
+        val btnLoadCustomM3u = Button(this).apply {
+            text = "Lưu & tải link M3U này"
+            isAllCaps = false
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                bottomMargin = gap
+            }
+        }
+
+        val btnResetDefaultM3u = Button(this).apply {
+            text = "Khôi phục link M3U mặc định"
+            isAllCaps = false
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                bottomMargin = gap * 2
+            }
         }
 
         val btnReload = Button(this).apply {
             text = getString(R.string.btn_reload)
+            isAllCaps = false
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                bottomMargin = gap
+            }
         }
 
         val btnLang = Button(this).apply {
             text = getString(R.string.btn_lang)
+            isAllCaps = false
         }
 
+        layout.addView(tvM3uLabel)
+        layout.addView(etCustomM3u)
+        layout.addView(btnLoadCustomM3u)
+        layout.addView(btnResetDefaultM3u)
         layout.addView(btnReload)
         layout.addView(btnLang)
 
@@ -658,8 +803,38 @@ class MainActivity : AppCompatActivity() {
             .setView(layout)
             .create()
 
-        btnReload.setOnClickListener {
+        btnLoadCustomM3u.setOnClickListener {
+            val enteredUrl = etCustomM3u.text.toString().trim()
+            if (enteredUrl.isEmpty()) {
+                saveCustomM3uUrl("")
+                fetchChannelsFromRemote(DEFAULT_M3U_URL)
+                dialog.dismiss()
+                return@setOnClickListener
+            }
+            if (!enteredUrl.startsWith("http://", ignoreCase = true) &&
+                !enteredUrl.startsWith("https://", ignoreCase = true)
+            ) {
+                Toast.makeText(
+                    this,
+                    "Vui lòng nhập link bắt đầu bằng http:// hoặc https://",
+                    Toast.LENGTH_SHORT
+                ).show()
+                return@setOnClickListener
+            }
+            saveCustomM3uUrl(enteredUrl)
+            fetchChannelsFromRemote(enteredUrl)
+            dialog.dismiss()
+        }
+
+        btnResetDefaultM3u.setOnClickListener {
+            saveCustomM3uUrl("")
+            etCustomM3u.setText("")
             fetchChannelsFromRemote(DEFAULT_M3U_URL)
+            dialog.dismiss()
+        }
+
+        btnReload.setOnClickListener {
+            fetchChannelsFromRemote(getActiveM3uUrl())
             dialog.dismiss()
         }
 
