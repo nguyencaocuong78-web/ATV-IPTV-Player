@@ -153,7 +153,6 @@ object M3uParser {
         val nameAndGroup = "$cleanGroup $name".lowercase(Locale.ROOT)
         val fullSource = "$cleanGroup $name $tvgId $url".lowercase(Locale.ROOT)
 
-        // 1. Ưu tiên nhận diện mã quốc gia từ tvg-id kiểu "ArirangTV.kr@SD" hoặc "France24.fr@English"
         val tvgCountryMatch = Regex("""\.([a-z]{2})(?:@|$)""", RegexOption.IGNORE_CASE)
             .find(tvgId.trim())
             ?.groupValues
@@ -228,46 +227,5 @@ object M3uParser {
             listOf("movie", "film", "phim", "cinema", "hbo", "cinemax", "axn").any { nameAndGroup.contains(it) } -> "Phim truyện"
             else -> "Quốc tế"
         }
-    }
-}
-package com.example.atvplayer
-
-import java.util.Locale
-
-object LogoResolver {
-    // Điền URL ảnh logo (.png / .jpg) đã kiểm tra vào đây để tự ghép khi M3U thiếu tvg-logo.
-    // Key là mã kênh chuẩn hóa từ tvg-id (bỏ hậu tố .xx@..., chữ thường, chỉ giữ a-z và 0-9).
-    private val byNormalizedTvgId: Map<String, String> = mapOf(
-        // Ví dụ: "arirangtv" to "https://.../arirang.png"
-    )
-
-    private val byNameKeyword: List<Pair<String, String>> = listOf(
-        // Ví dụ: "arirang" to "https://.../arirang.png"
-    )
-
-    fun resolve(channel: Channel): String {
-        val explicitLogo = channel.logo.trim()
-        if (explicitLogo.isNotEmpty()) {
-            return if (explicitLogo.startsWith("//")) "https:$explicitLogo" else explicitLogo
-        }
-
-        val baseId = channel.tvgId
-            .substringBefore("@")
-            .substringBefore(".")
-            .lowercase(Locale.ROOT)
-            .replace(Regex("[^a-z0-9]"), "")
-
-        if (baseId.isNotEmpty()) {
-            byNormalizedTvgId[baseId]?.takeIf { it.isNotBlank() }?.let { return it }
-        }
-
-        val lowerName = channel.name.lowercase(Locale.ROOT)
-        for ((keyword, url) in byNameKeyword) {
-            if (url.isNotBlank() && lowerName.contains(keyword)) {
-                return url
-            }
-        }
-
-        return ""
     }
 }
