@@ -342,12 +342,7 @@ class MainActivity : AppCompatActivity() {
                             request: ExoMediaDrm.KeyRequest
                         ): ByteArray = keyJsonBytes
                     }
-                    val drmSessionManager = DefaultDrmSessionManager.Builder()
-                        .setUuidAndExoMediaDrmProvider(
-                            C.CLEARKEY_UUID,
-                            ExoMediaDrm.AppManagedProvider(null)
-                        )
-                        .build(callback)
+                    val drmSessionManager = DefaultDrmSessionManager.Builder().build(callback)
                     setDrmSessionManagerProvider(DrmSessionManagerProvider { drmSessionManager })
                 }
             }
@@ -744,7 +739,7 @@ class MainActivity : AppCompatActivity() {
                     .orEmpty()
             )
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
-            singleLine = true
+            maxLines = 1
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
