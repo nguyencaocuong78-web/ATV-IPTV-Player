@@ -25,6 +25,7 @@ import androidx.core.content.FileProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.Tracks
 import androidx.media3.common.VideoSize
@@ -33,6 +34,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.drm.DefaultDrmSessionManager
 import androidx.media3.exoplayer.drm.DrmSessionManagerProvider
 import androidx.media3.exoplayer.drm.ExoMediaDrm
+import androidx.media3.exoplayer.drm.FrameworkMediaDrm
 import androidx.media3.exoplayer.drm.MediaDrmCallback
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.PlayerView
@@ -260,6 +262,14 @@ class MainActivity : AppCompatActivity() {
         playerView.player = player
 
         player.addListener(object : Player.Listener {
+            override fun onPlayerError(error: PlaybackException) {
+                Toast.makeText(
+                    this@MainActivity,
+                    "Lỗi phát (${error.errorCodeName}): ${error.message ?: ""}",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+
             override fun onPlaybackStateChanged(playbackState: Int) {
                 currentSignalBars = when (playbackState) {
                     Player.STATE_READY -> if ((player.videoFormat?.bitrate ?: 0) >= 2_500_000) 4 else 3
@@ -342,7 +352,12 @@ class MainActivity : AppCompatActivity() {
                             request: ExoMediaDrm.KeyRequest
                         ): ByteArray = keyJsonBytes
                     }
-                    val drmSessionManager = DefaultDrmSessionManager.Builder().build(callback)
+                    val drmSessionManager = DefaultDrmSessionManager.Builder()
+                        .setUuidAndExoMediaDrmProvider(
+                            C.CLEARKEY_UUID,
+                            FrameworkMediaDrm.DEFAULT_PROVIDER
+                        )
+                        .build(callback)
                     setDrmSessionManagerProvider(DrmSessionManagerProvider { drmSessionManager })
                 }
             }
@@ -351,7 +366,11 @@ class MainActivity : AppCompatActivity() {
                 .setUri(channel.url)
                 .apply {
                     if (channel.licenseType.equals("clearkey", ignoreCase = true) && channel.licenseKey.isNotBlank()) {
-                        setDrmConfiguration(MediaItem.DrmConfiguration.Builder(C.CLEARKEY_UUID).build())
+                        setDrmConfiguration(
+                            MediaItem.DrmConfiguration.Builder(C.CLEARKEY_UUID)
+                                .setLicenseUri("https://clearkey.local/license")
+                                .build()
+                        )
                     }
                 }
                 .build()
