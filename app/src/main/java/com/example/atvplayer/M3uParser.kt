@@ -230,13 +230,6 @@ object M3uParser {
         }
     }
 }
-```[cite: 3]
-
----
-
-### 2. `LogoResolver.kt`
-
-```kotlin
 package com.example.atvplayer
 
 import java.util.Locale
