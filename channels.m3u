@@ -34,7 +34,7 @@ https://masterpl.hls.nhkworld.jp/hls/w/live/smarttv.m3u8
 #EXTVLCOPT:http-referrer=http://japan.cgntv.net/HD_player_jp.html
 https://d2p4mrcwl6ly4.cloudfront.net/out/v1/8d50f69fdbbf411a8d302743e4263716/CGNWebLiveJP.m3u8
 
-#EXTINF:-1 tvg-id="" tvg-name="Animax Japan" tvg-logo="https://jp-epg-26f0ce.gitlab.io/logos/animax.png" tvg-country="JP" tvg-language="jpn" group-title=""🇯🇵| Japan",Animax Japan
+#EXTINF:-1 tvg-id="" tvg-name="Animax Japan" tvg-logo="https://jp-epg-26f0ce.gitlab.io/logos/animax.png" tvg-country="JP" tvg-language="jpn" group-title="🇯🇵| Japan",Animax Japan
 https://nl.utako.moe/Animax/index.m3u8
 
 #EXTINF:-1 tvg-id="" tvg-name="TOKYO MX" tvg-logo="https://channel.rakuten.co.jp/service/img/logo/chlogo-with-number/108_mx.png" tvg-country="JP" tvg-language="jpn" group-title="🇯🇵| Japan",TOKYO MX
