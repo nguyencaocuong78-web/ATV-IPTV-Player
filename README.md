@@ -125,3 +125,7 @@
 ### Build `18cda6e` — 2026-12-12 22:50:45 (GMT+7)
 - **Commit:** Create LogoResolver.kt 
 - **File thay đổi:** `app/src/main/java/com/example/atvplayer/LogoResolver.kt`
+
+### Build `7fe0278` — 2026-12-12 23:06:05 (GMT+7)
+- **Commit:** Update MainActivity.kt 
+- **File thay đổi:** `app/src/main/java/com/example/atvplayer/MainActivity.kt`
