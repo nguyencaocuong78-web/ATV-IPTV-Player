@@ -121,3 +121,7 @@
 ### Build `d27bce0` — 2026-12-12 22:02:04 (GMT+7)
 - **Commit:** Update channels.m3u 
 - **File thay đổi:** `channels.m3u`
+
+### Build `18cda6e` — 2026-12-12 22:50:45 (GMT+7)
+- **Commit:** Create LogoResolver.kt 
+- **File thay đổi:** `app/src/main/java/com/example/atvplayer/LogoResolver.kt`
