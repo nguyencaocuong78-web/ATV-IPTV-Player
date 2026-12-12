@@ -44,23 +44,18 @@ class ChannelAdapter(
         holder.tvName.text = channel.name
         holder.tvGroupTag.text = GroupLocalization.localize(channel.group, isEnglish)
 
-        val isVtv = channel.name.contains("VTV", ignoreCase = true)
-        val targetWidthDp = if (isVtv) 104 else 76
-        val targetHeightDp = 32
-
         val density = holder.itemView.resources.displayMetrics.density
         holder.ivLogo.adjustViewBounds = true
         holder.ivLogo.layoutParams = holder.ivLogo.layoutParams.apply {
-            width = (targetWidthDp * density).toInt()
-            height = (targetHeightDp * density).toInt()
+            width = (76 * density).toInt()
+            height = (32 * density).toInt()
         }
-        holder.ivLogo.minimumWidth = (targetWidthDp * density).toInt()
-        holder.ivLogo.setPadding(if (isVtv) 3 else 2, 2, if (isVtv) 3 else 2, 2)
+        holder.ivLogo.minimumWidth = (76 * density).toInt()
+        holder.ivLogo.setPadding(2, 2, 2, 2)
         holder.ivLogo.scaleType = ImageView.ScaleType.FIT_CENTER
 
-        val cleanLogo = channel.logo.trim()
-        if (cleanLogo.isNotEmpty()) {
-            val finalLogoUrl = if (cleanLogo.startsWith("//")) "https:$cleanLogo" else cleanLogo
+        val finalLogoUrl = LogoResolver.resolve(channel)
+        if (finalLogoUrl.isNotEmpty()) {
             holder.ivLogo.load(finalLogoUrl) {
                 placeholder(R.drawable.app_logo)
                 error(R.drawable.app_logo)
@@ -117,6 +112,11 @@ object GroupLocalization {
         "Đài Loan" to "Taiwan",
         "Hồng Kông" to "Hong Kong",
         "Thái Lan" to "Thailand",
+        "Pháp" to "France",
+        "Ý" to "Italy",
+        "Tây Ban Nha" to "Spain",
+        "Nga" to "Russia",
+        "Ấn Độ" to "India",
         "Anh" to "UK",
         "Mỹ" to "USA",
         "Thể thao" to "Sports",
@@ -131,6 +131,12 @@ object GroupLocalization {
         "korean" to "Hàn Quốc",
         "chinese" to "Trung Quốc",
         "thai" to "Thái Lan",
+        "french" to "Pháp",
+        "italian" to "Ý",
+        "spanish" to "Tây Ban Nha",
+        "russian" to "Nga",
+        "hindi" to "Ấn Độ",
+        "indian" to "Ấn Độ",
         "movie" to "Phim truyện",
         "sport" to "Thể thao"
     )
