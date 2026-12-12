@@ -34,7 +34,7 @@ https://masterpl.hls.nhkworld.jp/hls/w/live/smarttv.m3u8
 #EXTVLCOPT:http-referrer=http://japan.cgntv.net/HD_player_jp.html
 https://d2p4mrcwl6ly4.cloudfront.net/out/v1/8d50f69fdbbf411a8d302743e4263716/CGNWebLiveJP.m3u8
 
-#EXTINF:-1 tvg-id="" tvg-name="Animax Japan" tvg-logo="https://jp-epg-26f0ce.gitlab.io/logos/animax.png" tvg-country="🇯🇵| JP" tvg-language="jpn" group-title="Japan",Animax Japan
+#EXTINF:-1 tvg-id="" tvg-name="Animax Japan" tvg-logo="https://jp-epg-26f0ce.gitlab.io/logos/animax.png" tvg-country="JP" tvg-language="jpn" group-title=""🇯🇵| Japan",Animax Japan
 https://nl.utako.moe/Animax/index.m3u8
 
 #EXTINF:-1 tvg-id="" tvg-name="TOKYO MX" tvg-logo="https://channel.rakuten.co.jp/service/img/logo/chlogo-with-number/108_mx.png" tvg-country="JP" tvg-language="jpn" group-title="🇯🇵| Japan",TOKYO MX
@@ -51,8 +51,10 @@ https://cdn-uw2-prod.tsv2.amagi.tv/linear/amg01287-rakutentvjapan-news4-cmaf-rak
 
 #EXTINF:-1 tvg-id="" tvg-name="MBS News" tvg-logo="https://channel.rakuten.co.jp/service/img/logo/chlogo-with-number/106_mbs.png" tvg-country="JP" tvg-language="jpn" group-title="🇯🇵| Japan",MBS News
 https://cdn-uw2-prod.tsv2.amagi.tv/linear/amg01287-rakutentvjapan-news5-cmaf-rakutenjp/playlist.m3u8
+
 #EXTINF:-1 tvg-id="" tvg-country="JP" tvg-language="jpn" group-title="🇯🇵| Japan",NHK
 https://nhk3.mov3.co/hls/nhk.m3u8
+
 #EXTINF:-1 tvg-id="" tvg-country="JP" tvg-language="jpn" group-title="🇯🇵| Japan",
 https://tv-stream-test.daydreamer-json.cc/stream/bd2dd29080c36c9b01338d329156febe/master.m3u8
 
@@ -64,7 +66,6 @@ https://tv-stream-test.daydreamer-json.cc/stream/bd2dd29080c36c9b01338d329156feb
 
 #EXTINF:-1 tvg-id="" tvg-name="TVUYamagata.jp@JOWIDTV" tvg-logo="https://i.imgur.com/9yZe76d.png" tvg-country="JP" tvg-language="jpn" group-title="🇯🇵| Japan",TV-U Yamagata (1080i)
 https://tv-stream-test.daydreamer-json.cc/stream/1668b5a43560598b385ccf33fd2d5f43/master.m3u8
-
 
 #------------------CHINA------------------------#
 
@@ -167,15 +168,13 @@ https://epg.pw/stream/5c0663273403c40461cd1ae04cc5cfa4bb9d5d626270d5ec1754aeb554
 #EXTINF:-1 group-title="🇨🇳| 中国",台视
 http://38.64.72.148/hls/modn/list/4013/chunklist0.m3u8
 
+# -----------------South Korea-------------------------#
 
-
-# --------------South Korea-------------------------#
-
-#EXTINF:-1 tvg-id="ABN.kr" tvg-country="KR" tvg-language="kor" tvg-logo="https://www.abn.co.kr/resources/images/logo.png" group-title="🇰🇷| South Korea",ABN
+#EXTINF:-1 tvg-id="ABN.kr" tvg-country="KR" tvg-language="kor" tvg-logo="https://www.abn.co.kr/resources/images/logo.png" group-title="🇰🇷 South Korea",ABN
 https://vod2.abn.co.kr/IPHONE/abn.m3u8
-#EXTINF:-1 tvg-id="ArirangTV.kr" tvg-country="KR" tvg-language="kor" tvg-logo="https://i.imgur.com/Asu5pE9.png" group-title="🇰🇷| South Korea",Arirang TV
+#EXTINF:-1 tvg-id="ArirangTV.kr" tvg-country="KR" tvg-language="kor" tvg-logo="https://i.imgur.com/Asu5pE9.png" group-title="🇰🇷 South Korea",Arirang TV
 http://amdlive-ch01.ctnd.com.edgesuite.net/arirang_1ch/smil:arirang_1ch.smil/playlist.m3u8
-#EXTINF:-1 tvg-id="BTNTV.kr" tvg-country="KR" tvg-language="kor" tvg-logo="https://i.imgur.com/sOoS7RQ.png" group-title="🇰🇷| South Korea",BTN TV
+#EXTINF:-1 tvg-id="BTNTV.kr" tvg-country="KR" tvg-language="kor" tvg-logo="https://i.imgur.com/sOoS7RQ.png" group-title="🇰🇷 South Korea",BTN TV
 https://btn.nowcdn.co.kr/btn/btnlive2m/playlist.m3u8
 #EXTINF:-1 tvg-id="EBS1TV.kr" tvg-country="KR" tvg-language="kor" tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/e/e2/EBS_1TV_Logo.svg/512px-EBS_1TV_Logo.svg.png" group-title="🇰🇷| South Korea",EBS 1TV
 https://ebsonair.ebs.co.kr/ebs1familypc/familypc1m/playlist.m3u8
