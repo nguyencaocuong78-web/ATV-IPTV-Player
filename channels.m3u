@@ -146,19 +146,19 @@ http://39.165.39.49:85/tsfile/live/1130_1.m3u8?key=txiptv&playlive=0&authid=0
 http://204.12.221.218:8181/3m1080p/jsws.m3u8
 #EXTINF:-1 group-title="香港",凤凰电影
 http://221.7.175.154:8445/tsfile/live/1022_1.m3u8?key=txiptv&playlive=1&authid=0
-#EXTINF:-1 group-title="台湾",TVBS 新闻台
+#EXTINF:-1 group-title="中国大陆-卫视",TVBS 新闻台
 http://61.221.215.25:8800/hls/9/index.m3u8
-#EXTINF:-1 group-title="台湾",台视新闻
+#EXTINF:-1 group-title="中国大陆-卫视",台视新闻
 http://38.64.72.148/hls/modn/list/4013/chunklist1.m3u8
-#EXTINF:-1 group-title="台湾",TVBS 亚洲
+#EXTINF:-1 group-title="中国大陆-卫视",TVBS 亚洲
 http://38.64.72.148/hls/modn/list/4005/chunklist1.m3u8
-#EXTINF:-1 group-title="台湾",三立戏剧
+#EXTINF:-1 group-title="中国大陆-卫视",三立戏剧
 http://61.221.215.25:8800/hls/41/index.m3u8
-#EXTINF:-1 group-title="台湾",中视
+#EXTINF:-1 group-title="中国大陆-卫视",中视
 http://37.27.111.214:8080/live/7/hls.m3u8
-#EXTINF:-1 group-title="台湾",公视
+#EXTINF:-1 group-title="中国大陆-卫视",公视
 https://epg.pw/stream/5c0663273403c40461cd1ae04cc5cfa4bb9d5d626270d5ec1754aeb554c3020b.m3u8
-#EXTINF:-1 group-title="台湾",台视
+#EXTINF:-1 group-title="中国大陆-卫视",台视
 http://38.64.72.148/hls/modn/list/4013/chunklist0.m3u8
 
 
