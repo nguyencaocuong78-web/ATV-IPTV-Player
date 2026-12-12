@@ -129,3 +129,7 @@
 ### Build `7fe0278` — 2026-12-12 23:06:05 (GMT+7)
 - **Commit:** Update MainActivity.kt 
 - **File thay đổi:** `app/src/main/java/com/example/atvplayer/MainActivity.kt`
+
+### Build `5701985` — 2026-12-12 23:27:55 (GMT+7)
+- **Commit:** Update channels.m3u 
+- **File thay đổi:** `channels.m3u`
