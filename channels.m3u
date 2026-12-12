@@ -26,139 +26,145 @@
 
 #EXTINF:-1 group-title="🇻🇳| VTV" tvg-logo="https://raw.githubusercontent.com/ntd249/logochannel/refs/heads/main/VTV10.png",VTV10
 
-# Playlist Japan - non-shopping channels only
-# Country group: Japan | ISO: JP
+# --------------------- JAPAN-------------------#
 #EXTINF:-1 tvg-id="" tvg-name="NHK WORLD-JAPAN" tvg-logo="https://i.imgur.com/Mhw1Ihk.png" tvg-country="JP" tvg-language="eng" group-title="🇯🇵| Japan",NHK WORLD-JAPAN
 https://masterpl.hls.nhkworld.jp/hls/w/live/smarttv.m3u8
-#EXTINF:-1 tvg-id="" tvg-name="CGNTV Japan" tvg-logo="https://i.imgur.com/5LNZeVq.png" tvg-country="JP" tvg-language="jpn" group-title="Japan",CGNTV Japan
+
+#EXTINF:-1 tvg-id="" tvg-name="CGNTV Japan" tvg-logo="https://i.imgur.com/5LNZeVq.png" tvg-country="JP" tvg-language="jpn" group-title="🇯🇵| Japan",CGNTV Japan
 #EXTVLCOPT:http-referrer=http://japan.cgntv.net/HD_player_jp.html
 https://d2p4mrcwl6ly4.cloudfront.net/out/v1/8d50f69fdbbf411a8d302743e4263716/CGNWebLiveJP.m3u8
-#EXTINF:-1 tvg-id="" tvg-name="Animax Japan" tvg-logo="https://jp-epg-26f0ce.gitlab.io/logos/animax.png" tvg-country="JP" tvg-language="jpn" group-title="Japan",Animax Japan
+
+#EXTINF:-1 tvg-id="" tvg-name="Animax Japan" tvg-logo="https://jp-epg-26f0ce.gitlab.io/logos/animax.png" tvg-country="🇯🇵| JP" tvg-language="jpn" group-title="Japan",Animax Japan
 https://nl.utako.moe/Animax/index.m3u8
-#EXTINF:-1 tvg-id="" tvg-name="TOKYO MX" tvg-logo="https://channel.rakuten.co.jp/service/img/logo/chlogo-with-number/108_mx.png" tvg-country="JP" tvg-language="jpn" group-title="Japan",TOKYO MX
+
+#EXTINF:-1 tvg-id="" tvg-name="TOKYO MX" tvg-logo="https://channel.rakuten.co.jp/service/img/logo/chlogo-with-number/108_mx.png" tvg-country="JP" tvg-language="jpn" group-title="🇯🇵| Japan",TOKYO MX
 https://cdn-uw2-prod.tsv2.amagi.tv/linear/amg01287-rakutentvjapan-tokyomx-cmaf-rakutenjp/playlist.m3u8
-#EXTINF:-1 tvg-id="" tvg-name="Weathernews LiVE" tvg-logo="https://channel.rakuten.co.jp/service/img/logo/chlogo-with-number/106_whethernews.png" tvg-country="JP" tvg-language="jpn" group-title="Japan",Weathernews LiVE
+
+#EXTINF:-1 tvg-id="" tvg-name="Weathernews LiVE" tvg-logo="https://channel.rakuten.co.jp/service/img/logo/chlogo-with-number/106_whethernews.png" tvg-country="JP" tvg-language="jpn" group-title="🇯🇵| Japan",Weathernews LiVE
 https://rch01e-alive-hls.akamaized.net/38fb45b25cdb05a1/out/v1/4e907bfabc684a1dae10df8431a84d21/index.m3u8
-#EXTINF:-1 tvg-id="" tvg-name="Nippon TV NEWS" tvg-logo="https://channel.rakuten.co.jp/service/img/logo/chlogo-with-number/104_ntvnews.png" tvg-country="JP" tvg-language="jpn" group-title="Japan",Nippon TV NEWS
+
+#EXTINF:-1 tvg-id="" tvg-name="Nippon TV NEWS" tvg-logo="https://channel.rakuten.co.jp/service/img/logo/chlogo-with-number/104_ntvnews.png" tvg-country="JP" tvg-language="jpn" group-title="🇯🇵| Japan",Nippon TV NEWS
 https://cdn-apne1.tsv2.amagi.tv/linear/amg01287-rakutentvjapan-news1hlscmaf-rakutenjp/playlist.m3u8
-#EXTINF:-1 tvg-id="" tvg-name="FNN Prime Online" tvg-logo="https://channel.rakuten.co.jp/service/img/logo/chlogo-with-number/105_fnn.png" tvg-country="JP" tvg-language="jpn" group-title="Japan",FNN Prime Online
+
+#EXTINF:-1 tvg-id="" tvg-name="FNN Prime Online" tvg-logo="https://channel.rakuten.co.jp/service/img/logo/chlogo-with-number/105_fnn.png" tvg-country="JP" tvg-language="jpn" group-title="🇯🇵| Japan",FNN Prime Online
 https://cdn-uw2-prod.tsv2.amagi.tv/linear/amg01287-rakutentvjapan-news4-cmaf-rakutenjp/playlist.m3u8
-#EXTINF:-1 tvg-id="" tvg-name="MBS News" tvg-logo="https://channel.rakuten.co.jp/service/img/logo/chlogo-with-number/106_mbs.png" tvg-country="JP" tvg-language="jpn" group-title="Japan",MBS News
+
+#EXTINF:-1 tvg-id="" tvg-name="MBS News" tvg-logo="https://channel.rakuten.co.jp/service/img/logo/chlogo-with-number/106_mbs.png" tvg-country="JP" tvg-language="jpn" group-title="🇯🇵| Japan",MBS News
 https://cdn-uw2-prod.tsv2.amagi.tv/linear/amg01287-rakutentvjapan-news5-cmaf-rakutenjp/playlist.m3u8
-#EXTINF:-1 tvg-id="" tvg-country="JP" tvg-language="jpn" group-title="Japan",NHK
+#EXTINF:-1 tvg-id="" tvg-country="JP" tvg-language="jpn" group-title="🇯🇵| Japan",NHK
 https://nhk3.mov3.co/hls/nhk.m3u8
-#EXTINF:-1 tvg-id="" tvg-country="JP" tvg-language="jpn" group-title="Japan",
+#EXTINF:-1 tvg-id="" tvg-country="JP" tvg-language="jpn" group-title="🇯🇵| Japan",
 https://tv-stream-test.daydreamer-json.cc/stream/bd2dd29080c36c9b01338d329156febe/master.m3u8
 
-#EXTINF:-1 tvg-id="" tvg-name="NHKGeneralTV.jp@JOJGDTV" tvg-logo="https://i.imgur.com/fAZ2BEZ.png" tvg-country="JP" tvg-language="jpn" group-title="Japan",NHK General TV JOJG-DTV (1080i)
+#EXTINF:-1 tvg-id="" tvg-name="NHKGeneralTV.jp@JOJGDTV" tvg-logo="https://i.imgur.com/fAZ2BEZ.png" tvg-country="JP" tvg-language="jpn" group-title="🇯🇵| Japan",NHK General TV JOJG-DTV (1080i)
 https://tv-stream-test.daydreamer-json.cc/fe8bf835820fb530467f75a9cb761504/master.m3u8
 
-#EXTINF:-1 tvg-id="" tvg-name="SakuranboTV.jp@JOCYDTV" tvg-logo="https://upload.wikimedia.org/wikipedia/commons/a/a8/SAY_logo_1997.svg" tvg-country="JP" tvg-language="jpn" group-title="Japan",Sakuranbo TV (1080i)
+#EXTINF:-1 tvg-id="" tvg-name="SakuranboTV.jp@JOCYDTV" tvg-logo="https://upload.wikimedia.org/wikipedia/commons/a/a8/SAY_logo_1997.svg" tvg-country="JP" tvg-language="jpn" group-title="🇯🇵| Japan",Sakuranbo TV (1080i)
 https://tv-stream-test.daydreamer-json.cc/stream/bd2dd29080c36c9b01338d329156febe/master.m3u8
 
-#EXTINF:-1 tvg-id="" tvg-name="TVUYamagata.jp@JOWIDTV" tvg-logo="https://i.imgur.com/9yZe76d.png" tvg-country="JP" tvg-language="jpn" group-title="Japan",TV-U Yamagata (1080i)
+#EXTINF:-1 tvg-id="" tvg-name="TVUYamagata.jp@JOWIDTV" tvg-logo="https://i.imgur.com/9yZe76d.png" tvg-country="JP" tvg-language="jpn" group-title="🇯🇵| Japan",TV-U Yamagata (1080i)
 https://tv-stream-test.daydreamer-json.cc/stream/1668b5a43560598b385ccf33fd2d5f43/master.m3u8
 
 
-#PLAYLIST: Chinese-language channels - IPv4 candidates
-#COMMENT: Sources selected from a public ffprobe-checked playlist; not individually tested from Vietnam.
-#EXTINF:-1 group-title="中国",CCTV-1 综合
+#------------------CHINA------------------------#
+
+#EXTINF:-1 group-title="🇨🇳| 中国",CCTV-1 综合
 http://74.91.26.218:82/live/cctv1hd.m3u8
-#EXTINF:-1 group-title="中国",CCTV-1 综合 (备用 2)
+#EXTINF:-1 group-title="🇨🇳| 中国",CCTV-1 综合 (备用 2)
 http://198.204.228.26/live/cctv1hd.m3u8
-#EXTINF:-1 group-title="中国",CCTV-1 综合 (备用 3)
+#EXTINF:-1 group-title="🇨🇳| 中国",CCTV-1 综合 (备用 3)
 http://120.40.39.246:352/newlive/live/hls/1/live.m3u8
-#EXTINF:-1 group-title="中国",CCTV-2 财经
+#EXTINF:-1 group-title="🇨🇳| 中国",CCTV-2 财经
 http://173.208.234.146/live/cctv2.m3u8
-#EXTINF:-1 group-title="中国",CCTV-2 财经 (备用 2)
+#EXTINF:-1 group-title="🇨🇳| 中国",CCTV-2 财经 (备用 2)
 http://74.91.26.218:82/live/cctv2hd.m3u8
-#EXTINF:-1 group-title="中国",CCTV-2 财经 (备用 3)
+#EXTINF:-1 group-title="🇨🇳| 中国",CCTV-2 财经 (备用 3)
 http://shangyan-livod-cdn.cmsrict.com/gitv_live/G_CCTV-2-HQ/G_CCTV-2-HQ.m3u8
-#EXTINF:-1 group-title="中国",CCTV-3 综艺
+#EXTINF:-1 group-title="🇨🇳| 中国",CCTV-3 综艺
 http://120.40.39.246:352/newlive/live/hls/3/live.m3u8
-#EXTINF:-1 group-title="中国",CCTV-3 综艺 (备用 2)
+#EXTINF:-1 group-title="🇨🇳| 中国",CCTV-3 综艺 (备用 2)
 http://74.91.26.218:82/live/cctv3hd.m3u8
-#EXTINF:-1 group-title="中国",CCTV-3 综艺 (备用 3)
+#EXTINF:-1 group-title="🇨🇳| 中国",CCTV-3 综艺 (备用 3)
 http://120.198.95.220:9901/tsfile/live/1017_1.m3u8?key=txiptv&playlive=1&down=1
-#EXTINF:-1 group-title="中国",CCTV-4 中文国际
+#EXTINF:-1 group-title="🇨🇳| 中国",CCTV-4 中文国际
 http://173.208.212.130:8181/1080p/cctv4.m3u8
-#EXTINF:-1 group-title="中国",CCTV-4 中文国际 (备用 2)
+#EXTINF:-1 group-title="🇨🇳| 中国",CCTV-4 中文国际 (备用 2)
 http://107.150.60.122/live/cctv4hd.m3u8
-#EXTINF:-1 group-title="中国",CCTV-4 中文国际 (备用 3)
+#EXTINF:-1 group-title="🇨🇳| 中国",CCTV-4 中文国际 (备用 3)
 http://74.91.26.218:82/live/cctv4hd.m3u8
-#EXTINF:-1 group-title="中国",CCTV-5 体育
+#EXTINF:-1 group-title="🇨🇳| 中国",CCTV-5 体育
 http://107.150.60.122/live/cctv5hd.m3u8
-#EXTINF:-1 group-title="中国",CCTV-5 体育 (备用 2)
+#EXTINF:-1 group-title="🇨🇳| 中国",CCTV-5 体育 (备用 2)
 http://38.75.136.137:98/gslb/dsdqpub/cctv5p.m3u8?auth=testpub
-#EXTINF:-1 group-title="中国",CCTV-6 电影
+#EXTINF:-1 group-title="🇨🇳| 中国",CCTV-6 电影
 http://183.11.239.36:808/hls/94/index.m3u8
-#EXTINF:-1 group-title="中国",CCTV-6 电影 (备用 2)
+#EXTINF:-1 group-title="🇨🇳| 中国",CCTV-6 电影 (备用 2)
 http://74.91.26.218:82/live/cctv6hd.m3u8
-#EXTINF:-1 group-title="中国",CCTV-7 国防军事
+#EXTINF:-1 group-title="🇨🇳| 中国",CCTV-7 国防军事
 http://112.46.85.60:8009/hls/504/index.m3u8
-#EXTINF:-1 group-title="中国",CCTV-7 国防军事 (备用 2)
+#EXTINF:-1 group-title="🇨🇳| 中国",CCTV-7 国防军事 (备用 2)
 http://39.165.39.49:85/tsfile/live/1007_1.m3u8?key=txiptv&playlive=0&authid=0
-#EXTINF:-1 group-title="中国",CCTV-7 国防军事 (备用 3)
+#EXTINF:-1 group-title="🇨🇳| 中国",CCTV-7 国防军事 (备用 3)
 http://107.150.60.122/live/cctv7hd.m3u8
-#EXTINF:-1 group-title="中国",CCTV-8 电视剧
+#EXTINF:-1 group-title="🇨🇳| 中国",CCTV-8 电视剧
 http://74.91.26.218:82/live/cctv8hd.m3u8
-#EXTINF:-1 group-title="中国",CCTV-9 纪录
+#EXTINF:-1 group-title="🇨🇳| 中国",CCTV-9 纪录
 http://112.46.85.60:8009/hls/509/index.m3u8
-#EXTINF:-1 group-title="中国",CCTV-9 纪录 (备用 2)
+#EXTINF:-1 group-title="🇨🇳| 中国",CCTV-9 纪录 (备用 2)
 http://192.151.150.154/live/cctv9hd.m3u8
-#EXTINF:-1 group-title="中国",CCTV-9 纪录 (备用 3)
+#EXTINF:-1 group-title="🇨🇳| 中国",CCTV-9 纪录 (备用 3)
 http://74.91.26.218:82/live/cctv9hd.m3u8
-#EXTINF:-1 group-title="中国",CCTV-10 科教
+#EXTINF:-1 group-title="🇨🇳| 中国",CCTV-10 科教
 http://59.39.89.130:60901/tsfile/live/0010_1.m3u8?key=txiptv&playlive=1&authid=0
-#EXTINF:-1 group-title="中国",CCTV-10 科教 (备用 2)
+#EXTINF:-1 group-title="🇨🇳| 中国",CCTV-10 科教 (备用 2)
 http://39.165.39.49:85/tsfile/live/1010_1.m3u8?key=txiptv&playlive=0&authid=0
-#EXTINF:-1 group-title="中国",CCTV-10 科教 (备用 3)
+#EXTINF:-1 group-title="🇨🇳| 中国",CCTV-10 科教 (备用 3)
 http://74.91.26.218:82/live/cctv10hd.m3u8
-#EXTINF:-1 group-title="中国",CCTV-11 戏曲
+#EXTINF:-1 group-title="🇨🇳| 中国",CCTV-11 戏曲
 http://39.165.39.49:85/tsfile/live/1011_1.m3u8?key=txiptv&playlive=0&authid=0
-#EXTINF:-1 group-title="中国",CCTV-11 戏曲 (备用 2)
+#EXTINF:-1 group-title="🇨🇳| 中国",CCTV-11 戏曲 (备用 2)
 http://74.91.26.218:82/live/cctv11hd.m3u8
-#EXTINF:-1 group-title="中国",CCTV-12 社会与法
+#EXTINF:-1 group-title="🇨🇳| 中国",CCTV-12 社会与法
 http://112.46.85.60:8009/hls/507/index.m3u8
-#EXTINF:-1 group-title="中国",CCTV-12 社会与法 (备用 2)
+#EXTINF:-1 group-title="🇨🇳| 中国",CCTV-12 社会与法 (备用 2)
 http://74.91.26.218:82/live/cctv12hd.m3u8
-#EXTINF:-1 group-title="中国",CCTV-13 新闻
+#EXTINF:-1 group-title="🇨🇳| 中国",CCTV-13 新闻
 http://ali-m-l.cztv.com/channels/lantian/channel21/1080p.m3u8
-#EXTINF:-1 group-title="中国",CCTV-13 新闻 (备用 2)
+#EXTINF:-1 group-title="🇨🇳| 中国",CCTV-13 新闻 (备用 2)
 http://39.165.39.49:85/tsfile/live/1084_1.m3u8?key=txiptv&playlive=0&authid=0
-#EXTINF:-1 group-title="中国",CCTV-13 新闻 (备用 3)
+#EXTINF:-1 group-title="🇨🇳| 中国",CCTV-13 新闻 (备用 3)
 http://74.91.26.218:82/live/cctv13hd.m3u8
-#EXTINF:-1 group-title="中国",CCTV-14 少儿
+#EXTINF:-1 group-title="🇨🇳| 中国",CCTV-14 少儿
 http://39.165.39.49:85/tsfile/live/1085_1.m3u8?key=txiptv&playlive=0&authid=0
-#EXTINF:-1 group-title="中国",CCTV-14 少儿 (备用 2)
+#EXTINF:-1 group-title="🇨🇳| 中国",CCTV-14 少儿 (备用 2)
 http://74.91.26.218:82/live/cctv14hd.m3u8
-#EXTINF:-1 group-title="中国",CCTV-14 少儿 (备用 3)
+#EXTINF:-1 group-title="🇨🇳| 中国",CCTV-14 少儿 (备用 3)
 http://204.12.221.218:8181/3m1080p/cctv14.m3u8
-#EXTINF:-1 group-title="中国",CCTV-15 音乐
+#EXTINF:-1 group-title="🇨🇳| 中国",CCTV-15 音乐
 http://74.91.26.218:82/live/cctv15hd.m3u8
-#EXTINF:-1 group-title="中国",CCTV-15 音乐 (备用 2)
+#EXTINF:-1 group-title="🇨🇳| 中国",CCTV-15 音乐 (备用 2)
 http://gmxw.7766.org:808/hls/102/index.m3u8
-#EXTINF:-1 group-title="中国",CCTV-16 奥林匹克
+#EXTINF:-1 group-title="🇨🇳| 中国",CCTV-16 奥林匹克
 http://183.11.239.36:808/hls/169/index.m3u8
-#EXTINF:-1 group-title="中国",北京卫视
+#EXTINF:-1 group-title="🇨🇳| 中国",北京卫视
 http://39.165.39.49:85/tsfile/live/1130_1.m3u8?key=txiptv&playlive=0&authid=0
-#EXTINF:-1 group-title="中国",江苏卫视
+#EXTINF:-1 group-title="🇨🇳| 中国",江苏卫视
 http://204.12.221.218:8181/3m1080p/jsws.m3u8
 #EXTINF:-1 group-title="香港",凤凰电影
 http://221.7.175.154:8445/tsfile/live/1022_1.m3u8?key=txiptv&playlive=1&authid=0
-#EXTINF:-1 group-title="中国",TVBS 新闻台
+#EXTINF:-1 group-title="🇨🇳| 中国",TVBS 新闻台
 http://61.221.215.25:8800/hls/9/index.m3u8
-#EXTINF:-1 group-title="中国",台视新闻
+#EXTINF:-1 group-title="🇨🇳| 中国",台视新闻
 http://38.64.72.148/hls/modn/list/4013/chunklist1.m3u8
-#EXTINF:-1 group-title="中国",TVBS 亚洲
+#EXTINF:-1 group-title="🇨🇳| 中国",TVBS 亚洲
 http://38.64.72.148/hls/modn/list/4005/chunklist1.m3u8
-#EXTINF:-1 group-title="中国",三立戏剧
+#EXTINF:-1 group-title="🇨🇳| 中国",三立戏剧
 http://61.221.215.25:8800/hls/41/index.m3u8
-#EXTINF:-1 group-title="中国",中视
+#EXTINF:-1 group-title="🇨🇳| 中国",中视
 http://37.27.111.214:8080/live/7/hls.m3u8
-#EXTINF:-1 group-title="中国",公视
+#EXTINF:-1 group-title="🇨🇳| 中国",公视
 https://epg.pw/stream/5c0663273403c40461cd1ae04cc5cfa4bb9d5d626270d5ec1754aeb554c3020b.m3u8
-#EXTINF:-1 group-title="中国",台视
+#EXTINF:-1 group-title="🇨🇳| 中国",台视
 http://38.64.72.148/hls/modn/list/4013/chunklist0.m3u8
 
 
