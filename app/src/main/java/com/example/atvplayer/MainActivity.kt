@@ -15,6 +15,7 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
 import android.text.InputType
+import android.util.Base64
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
@@ -304,7 +305,7 @@ class MainActivity : AppCompatActivity() {
             override fun onPlayerError(error: PlaybackException) {
                 Toast.makeText(
                     this@MainActivity,
-                    "Playback error (${error.errorCodeName}):${error.message ?: ""}",
+                    "Playback error (${error.errorCodeName}): ${error.message ?: ""}",
                     Toast.LENGTH_LONG
                 ).show()
             }
@@ -1091,3 +1092,28 @@ class MainActivity : AppCompatActivity() {
                 @Suppress("DEPRECATION")
                 packageManager.queryIntentActivities(installIntent, PackageManager.MATCH_DEFAULT_ONLY)
             }
+
+            for (resolveInfo in resolvedActivities) {
+                grantUriPermission(
+                    resolveInfo.activityInfo.packageName,
+                    apkUri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+            }
+
+            startActivity(installIntent)
+        } catch (_: Exception) {
+        }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        player.pause()
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        cancelBottomOverlayTimer()
+        player.release()
+    }
+}
