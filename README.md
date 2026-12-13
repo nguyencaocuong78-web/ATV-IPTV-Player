@@ -201,3 +201,7 @@
 ### Build `c498748` — 2026-12-13 10:38:33 (GMT+7)
 - **Commit:** Update M3uParser.kt 
 - **File thay đổi:** `app/src/main/java/com/example/atvplayer/M3uParser.kt`
+
+### Build `237be65` — 2026-12-13 10:43:15 (GMT+7)
+- **Commit:** Update channels.m3u 
+- **File thay đổi:** `channels.m3u`
