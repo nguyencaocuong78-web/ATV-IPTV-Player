@@ -42,6 +42,20 @@ jobs:
           chmod +x ./gradlew
           ./gradlew --version
 
+      - name: Ensure Android TV banner exists
+        run: |
+          mkdir -p app/src/main/res/drawable
+          if [ ! -f "app/src/main/res/drawable/tv_banner.png" ]; then
+            python3 - << 'EOF'
+          from PIL import Image, ImageDraw
+          img = Image.new("RGBA", (320, 180), (183, 28, 28, 255))
+          draw = ImageDraw.Draw(img)
+          draw.rectangle([8, 8, 311, 171], outline=(255, 213, 79, 255), width=3)
+          img.save("app/src/main/res/drawable/tv_banner.png", "PNG")
+          print("Generated default app/src/main/res/drawable/tv_banner.png")
+          EOF
+          fi
+
       - name: Build Debug APK
         run: ./gradlew assembleDebug --stacktrace --no-daemon
 
@@ -63,7 +77,8 @@ jobs:
 
           git add README.md
           git commit -m "docs: tự động cập nhật README.md sau build ${SHORT_SHA} [skip ci]"
-          git pull --rebase origin main
+          git fetch origin main
+          git rebase origin/main || (git rebase --abort && git pull --no-edit origin main)
           git push origin main
 
       - name: Upload APK artifact
