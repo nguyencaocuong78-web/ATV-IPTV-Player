@@ -217,3 +217,7 @@
 ### Build `58a0302` — 2026-12-13 11:23:10 (GMT+7)
 - **Commit:** Update build-apk.yml 
 - **File thay đổi:** `.github/workflows/build-apk.yml`
+
+### Build `0fa239b` — 2026-12-13 20:20:24 (GMT+7)
+- **Commit:** Delete app/src/main/res/drawable/app_logo1.png 
+- **File thay đổi:** `app/src/main/res/drawable/app_logo1.png`
