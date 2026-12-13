@@ -49,6 +49,9 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
+          git fetch origin main
+          git checkout -B main origin/main
+
           TIME=$(TZ='Asia/Ho_Chi_Minh' date '+%Y-%m-%d %H:%M:%S')
           SHORT_SHA=$(git rev-parse --short HEAD)
 
@@ -61,7 +64,6 @@ jobs:
 
           git add README.md
           git commit -m "docs: tự động cập nhật README.md sau build ${SHORT_SHA} [skip ci]"
-          git pull --rebase -X theirs origin main || git rebase --abort
           git push origin main
 
       - name: Upload APK artifact
