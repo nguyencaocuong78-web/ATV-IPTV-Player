@@ -85,7 +85,7 @@ class MainActivity : AppCompatActivity() {
     private var currentTabIndex = 0
     private var currentChannelIndex = 0
     private var activeChannel: Channel? = null
-    private var isEnglishLang = false
+    private var isChineseLang = false
 
     private val favoriteUrls = mutableSetOf<String>()
     private val numberBuffer = StringBuilder()
@@ -102,6 +102,7 @@ class MainActivity : AppCompatActivity() {
         setContentView(R.layout.activity_main)
 
         initViews()
+        hideAllMenus()
         initPlayer()
         loadFavorites()
         fetchChannelsFromRemote(getActiveM3uUrl())
@@ -163,7 +164,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         rvChannels.layoutManager = LinearLayoutManager(this)
-        adapter = ChannelAdapter(emptyList(), isEnglishLang) { channel ->
+        adapter = ChannelAdapter(emptyList(), isChineseLang) { channel ->
             playChannel(channel)
             hideAllMenus()
         }
@@ -179,7 +180,7 @@ class MainActivity : AppCompatActivity() {
             resetBottomOverlayTimer()
             val ch = activeChannel
             val msg = if (ch != null) {
-                val grp = GroupLocalization.localize(ch.group, isEnglishLang)
+                val grp = GroupLocalization.localize(ch.group, isChineseLang)
                 "EPG: ${ch.name} ($grp)"
             } else {
                 "EPG: --"
@@ -265,7 +266,7 @@ class MainActivity : AppCompatActivity() {
             override fun onPlayerError(error: PlaybackException) {
                 Toast.makeText(
                     this@MainActivity,
-                    "Lỗi phát (${error.errorCodeName}): ${error.message ?: ""}",
+                    "Playback error (${error.errorCodeName}): ${error.message ?: ""}",
                     Toast.LENGTH_LONG
                 ).show()
             }
@@ -277,7 +278,7 @@ class MainActivity : AppCompatActivity() {
                     else -> 1
                 }
                 refreshStreamQualityLabel()
-                adapter.updateData(displayedChannels, activeChannel?.url, currentSignalBars, isEnglishLang)
+                adapter.updateData(displayedChannels, activeChannel?.url, currentSignalBars, isChineseLang)
             }
 
             override fun onVideoSizeChanged(videoSize: VideoSize) {
@@ -307,7 +308,7 @@ class MainActivity : AppCompatActivity() {
                     }
                 }
                 refreshStreamQualityLabel()
-                adapter.updateData(displayedChannels, activeChannel?.url, currentSignalBars, isEnglishLang)
+                adapter.updateData(displayedChannels, activeChannel?.url, currentSignalBars, isChineseLang)
             }
         })
     }
@@ -379,7 +380,7 @@ class MainActivity : AppCompatActivity() {
     private fun refreshStreamQualityLabel() {
         val current = activeChannel ?: return
         val timeNow = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
-        val localizedGroup = GroupLocalization.localize(current.group, isEnglishLang)
+        val localizedGroup = GroupLocalization.localize(current.group, isChineseLang)
 
         val parts = mutableListOf<String>()
         if (currentBitrateText.isNotEmpty()) parts.add(currentBitrateText)
@@ -412,7 +413,7 @@ class MainActivity : AppCompatActivity() {
                     hideAllMenus()
                 }
             } catch (e: Exception) {
-                Toast.makeText(this@MainActivity, "Lỗi tải M3U: ${e.message}", Toast.LENGTH_LONG).show()
+                Toast.makeText(this@MainActivity, "M3U error: ${e.message}", Toast.LENGTH_LONG).show()
             }
         }
     }
@@ -444,7 +445,7 @@ class MainActivity : AppCompatActivity() {
             val displayGroupName = when (key) {
                 "ALL" -> getString(R.string.cat_all)
                 "FAV" -> getString(R.string.cat_fav)
-                else -> GroupLocalization.localize(key, isEnglishLang)
+                else -> GroupLocalization.localize(key, isChineseLang)
             }
 
             val btn = Button(this).apply {
@@ -515,7 +516,7 @@ class MainActivity : AppCompatActivity() {
             "FAV" -> allChannels.filter { favoriteUrls.contains(it.url) }
             else -> allChannels.filter { it.group == selectedKey }
         }
-        adapter.updateData(displayedChannels, activeChannel?.url, currentSignalBars, isEnglishLang)
+        adapter.updateData(displayedChannels, activeChannel?.url, currentSignalBars, isChineseLang)
         if (displayedChannels.isNotEmpty()) {
             rvChannels.scrollToPosition(0)
         }
@@ -525,7 +526,7 @@ class MainActivity : AppCompatActivity() {
         findViewById<TextView>(R.id.tvCurrentNumber).text = String.format("%02d", channel.number)
         findViewById<TextView>(R.id.tvCurrentName).text = channel.name
         findViewById<TextView>(R.id.tvCurrentGroup).text =
-            GroupLocalization.localize(channel.group, isEnglishLang)
+            GroupLocalization.localize(channel.group, isChineseLang)
         val logoView = findViewById<ImageView>(R.id.ivCurrentLogo)
         val density = resources.displayMetrics.density
         logoView.layoutParams = logoView.layoutParams.apply {
@@ -563,7 +564,7 @@ class MainActivity : AppCompatActivity() {
                 .apply()
 
             updateBottomChannelInfo(channel)
-            adapter.updateData(displayedChannels, activeChannel?.url, currentSignalBars, isEnglishLang)
+            adapter.updateData(displayedChannels, activeChannel?.url, currentSignalBars, isChineseLang)
 
             val mediaSource = buildMediaSourceForChannel(channel)
             player.stop()
@@ -571,8 +572,9 @@ class MainActivity : AppCompatActivity() {
             player.setMediaSource(mediaSource)
             player.prepare()
             player.playWhenReady = true
+            hideAllMenus()
         } catch (e: Exception) {
-            Toast.makeText(this, "Lỗi phát kênh: ${e.message}", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Play error: ${e.message}", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -704,7 +706,7 @@ class MainActivity : AppCompatActivity() {
             .build()
         player.trackSelectionParameters = params
         val btn = findViewById<Button>(R.id.btnSubtitle)
-        btn.text = if (subtitleEnabled) "Phụ đề: Bật / Sub: On" else getString(R.string.menu_subtitle)
+        btn.text = if (subtitleEnabled) "Subtitles: On / 字幕: 开" else getString(R.string.menu_subtitle)
     }
 
     private fun toggleCurrentFavorite() {
@@ -745,7 +747,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         val tvM3uLabel = TextView(this).apply {
-            text = "Link M3U bên ngoài (để trống = mặc định):"
+            text = if (isChineseLang) "外部 M3U 链接（留空为默认）：" else "Custom M3U URL (empty = default):"
             textSize = 13f
             setPadding(0, 0, 0, gap / 2)
         }
@@ -768,7 +770,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         val btnLoadCustomM3u = Button(this).apply {
-            text = "Lưu & tải link M3U này"
+            text = if (isChineseLang) "保存并加载此 M3U" else "Save & Load M3U"
             isAllCaps = false
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -779,7 +781,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         val btnResetDefaultM3u = Button(this).apply {
-            text = "Khôi phục link M3U mặc định"
+            text = if (isChineseLang) "恢复默认 M3U" else "Reset Default M3U"
             isAllCaps = false
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -830,7 +832,7 @@ class MainActivity : AppCompatActivity() {
             ) {
                 Toast.makeText(
                     this,
-                    "Vui lòng nhập link bắt đầu bằng http:// hoặc https://",
+                    if (isChineseLang) "请输入以 http:// 或 https:// 开头的链接" else "Please enter a URL starting with http:// or https://",
                     Toast.LENGTH_SHORT
                 ).show()
                 return@setOnClickListener
@@ -854,8 +856,8 @@ class MainActivity : AppCompatActivity() {
 
         btnLang.setOnClickListener {
             val currentLang = getSharedPreferences("atv_prefs", Context.MODE_PRIVATE)
-                .getString("lang", "vi")
-            val nextLang = if (currentLang == "vi") "en" else "vi"
+                .getString("lang", "en")
+            val nextLang = if (currentLang == "zh") "en" else "zh"
             getSharedPreferences("atv_prefs", Context.MODE_PRIVATE)
                 .edit().putString("lang", nextLang).apply()
             dialog.dismiss()
@@ -866,10 +868,11 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun applySavedLocale() {
-        val lang = getSharedPreferences("atv_prefs", Context.MODE_PRIVATE)
-            .getString("lang", "vi") ?: "vi"
-        isEnglishLang = lang.equals("en", ignoreCase = true)
-        val locale = Locale(lang)
+        val prefs = getSharedPreferences("atv_prefs", Context.MODE_PRIVATE)
+        val savedLang = prefs.getString("lang", "en") ?: "en"
+        val lang = if (savedLang == "zh") "zh" else "en"
+        isChineseLang = lang == "zh"
+        val locale = if (lang == "zh") Locale.SIMPLIFIED_CHINESE else Locale.ENGLISH
         Locale.setDefault(locale)
         val config = Configuration(resources.configuration)
         config.setLocale(locale)
@@ -889,16 +892,7 @@ class MainActivity : AppCompatActivity() {
                     .header("Accept", "application/vnd.github+json")
                     .build()
                 val response = client.newCall(request).execute()
-                if (!response.isSuccessful) {
-                    withContext(Dispatchers.Main) {
-                        Toast.makeText(
-                            this@MainActivity,
-                            "Không lấy được Release mới (HTTP ${response.code})",
-                            Toast.LENGTH_SHORT
-                        ).show()
-                    }
-                    return@launch
-                }
+                if (!response.isSuccessful) return@launch
 
                 val body = response.body?.string() ?: return@launch
                 val json = JSONObject(body)
@@ -922,24 +916,17 @@ class MainActivity : AppCompatActivity() {
                     withContext(Dispatchers.Main) {
                         if (!isFinishing && !isDestroyed) {
                             AlertDialog.Builder(this@MainActivity)
-                                .setTitle("Có bản cập nhật mới ($latestTag)")
-                                .setMessage("Phiên bản hiện tại: $currentVersion\nBạn có muốn tải và cài đặt bản mới không?")
-                                .setPositiveButton("Cập nhật ngay") { _, _ ->
+                                .setTitle("Update available ($latestTag)")
+                                .setMessage("Current version: $currentVersion\nDownload and install now?")
+                                .setPositiveButton("Update") { _, _ ->
                                     downloadAndInstallApk(apkDownloadUrl, "ATV-IPTV-Player-$latestTag.apk")
                                 }
-                                .setNegativeButton("Để sau", null)
+                                .setNegativeButton("Later", null)
                                 .show()
                         }
                     }
                 }
-            } catch (e: Exception) {
-                withContext(Dispatchers.Main) {
-                    Toast.makeText(
-                        this@MainActivity,
-                        "Lỗi kiểm tra cập nhật: ${e.message}",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                }
+            } catch (_: Exception) {
             }
         }
     }
@@ -950,7 +937,7 @@ class MainActivity : AppCompatActivity() {
         ) {
             Toast.makeText(
                 this,
-                "Vui lòng bật quyền Cài đặt ứng dụng không xác định cho app",
+                "Please enable Install unknown apps permission",
                 Toast.LENGTH_LONG
             ).show()
             val intent = Intent(
@@ -961,21 +948,13 @@ class MainActivity : AppCompatActivity() {
             return
         }
 
-        val targetDir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
-        if (targetDir == null) {
-            Toast.makeText(this, "Không truy cập được thư mục lưu trữ của app", Toast.LENGTH_LONG).show()
-            return
-        }
-        if (!targetDir.exists()) {
-            targetDir.mkdirs()
-        }
+        val targetDir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: return
+        if (!targetDir.exists()) targetDir.mkdirs()
 
         val apkFile = File(targetDir, fileName)
-        if (apkFile.exists()) {
-            apkFile.delete()
-        }
+        if (apkFile.exists()) apkFile.delete()
 
-        Toast.makeText(this, "Đang tải bản cập nhật...", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, "Downloading update...", Toast.LENGTH_SHORT).show()
 
         appScope.launch(Dispatchers.IO) {
             try {
@@ -990,18 +969,7 @@ class MainActivity : AppCompatActivity() {
                 val response = client.newCall(request).execute()
                 val responseBody = response.body
 
-                if (!response.isSuccessful || responseBody == null) {
-                    withContext(Dispatchers.Main) {
-                        if (!isFinishing && !isDestroyed) {
-                            Toast.makeText(
-                                this@MainActivity,
-                                "Tải APK thất bại (HTTP ${response.code})",
-                                Toast.LENGTH_LONG
-                            ).show()
-                        }
-                    }
-                    return@launch
-                }
+                if (!response.isSuccessful || responseBody == null) return@launch
 
                 responseBody.byteStream().use { input ->
                     apkFile.outputStream().use { output ->
@@ -1009,34 +977,14 @@ class MainActivity : AppCompatActivity() {
                     }
                 }
 
-                if (!apkFile.exists() || apkFile.length() < 100_000L) {
-                    withContext(Dispatchers.Main) {
-                        if (!isFinishing && !isDestroyed) {
-                            Toast.makeText(
-                                this@MainActivity,
-                                "File APK tải về bị lỗi hoặc rỗng",
-                                Toast.LENGTH_LONG
-                            ).show()
-                        }
-                    }
-                    return@launch
-                }
+                if (!apkFile.exists() || apkFile.length() < 100_000L) return@launch
 
                 withContext(Dispatchers.Main) {
                     if (!isFinishing && !isDestroyed) {
                         launchApkInstaller(apkFile)
                     }
                 }
-            } catch (e: Exception) {
-                withContext(Dispatchers.Main) {
-                    if (!isFinishing && !isDestroyed) {
-                        Toast.makeText(
-                            this@MainActivity,
-                            "Lỗi tải APK: ${e.message}",
-                            Toast.LENGTH_LONG
-                        ).show()
-                    }
-                }
+            } catch (_: Exception) {
             }
         }
     }
@@ -1066,25 +1014,15 @@ class MainActivity : AppCompatActivity() {
             }
 
             for (resolveInfo in resolvedActivities) {
-                val targetPackage = resolveInfo.activityInfo.packageName
                 grantUriPermission(
-                    targetPackage,
+                    resolveInfo.activityInfo.packageName,
                     apkUri,
                     Intent.FLAG_GRANT_READ_URI_PERMISSION
                 )
             }
 
-            Toast.makeText(this, "Đã tải xong, đang mở trình cài đặt...", Toast.LENGTH_SHORT).show()
             startActivity(installIntent)
-        } catch (e: Exception) {
-            AlertDialog.Builder(this)
-                .setTitle("Đã tải xong file cập nhật")
-                .setMessage("Không tự mở được trình cài đặt (${e.message}).\nFile lưu tại:\n${apkFile.absolutePath}")
-                .setPositiveButton("Thử mở lại") { _, _ ->
-                    launchApkInstaller(apkFile)
-                }
-                .setNegativeButton("Đóng", null)
-                .show()
+        } catch (_: Exception) {
         }
     }
 
