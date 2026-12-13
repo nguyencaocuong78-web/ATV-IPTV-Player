@@ -169,3 +169,7 @@
 ### Build `2877448` — 2026-12-13 08:26:17 (GMT+7)
 - **Commit:** Update LogoResolver.kt 
 - **File thay đổi:** `app/src/main/java/com/example/atvplayer/LogoResolver.kt`
+
+### Build `d05732f` — 2026-12-13 08:33:45 (GMT+7)
+- **Commit:** Update M3uParser.kt 
+- **File thay đổi:** `app/src/main/java/com/example/atvplayer/M3uParser.kt`
