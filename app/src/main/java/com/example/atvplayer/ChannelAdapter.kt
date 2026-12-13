@@ -9,10 +9,11 @@ import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 import coil.load
 import coil.size.Scale
+import java.util.Locale
 
 class ChannelAdapter(
     private var items: List<Channel>,
-    private var isEnglish: Boolean = false,
+    private var isChinese: Boolean = false,
     private val onItemClick: (Channel) -> Unit
 ) : RecyclerView.Adapter<ChannelAdapter.ChannelViewHolder>() {
 
@@ -23,12 +24,12 @@ class ChannelAdapter(
         newItems: List<Channel>,
         activeUrl: String?,
         bars: Int = signalBars,
-        english: Boolean = isEnglish
+        chinese: Boolean = isChinese
     ) {
         items = newItems
         playingUrl = activeUrl
         signalBars = bars
-        isEnglish = english
+        isChinese = chinese
         notifyDataSetChanged()
     }
 
@@ -40,17 +41,20 @@ class ChannelAdapter(
 
     override fun onBindViewHolder(holder: ChannelViewHolder, position: Int) {
         val channel = items[position]
-        holder.tvNumber.text = String.format("%02d", channel.number)
+        holder.tvNumber.text = String.format(Locale.US, "%02d", channel.number)
         holder.tvName.text = channel.name
-        holder.tvGroupTag.text = GroupLocalization.localize(channel.group, isEnglish)
+        holder.tvGroupTag.text = GroupLocalization.localize(channel.group, isChinese)
 
         val density = holder.itemView.resources.displayMetrics.density
+        val logoWidthPx = (76 * density).toInt()
+        val logoHeightPx = (32 * density).toInt()
+
         holder.ivLogo.adjustViewBounds = true
         holder.ivLogo.layoutParams = holder.ivLogo.layoutParams.apply {
-            width = (76 * density).toInt()
-            height = (32 * density).toInt()
+            width = logoWidthPx
+            height = logoHeightPx
         }
-        holder.ivLogo.minimumWidth = (76 * density).toInt()
+        holder.ivLogo.minimumWidth = logoWidthPx
         holder.ivLogo.setPadding(2, 2, 2, 2)
         holder.ivLogo.scaleType = ImageView.ScaleType.FIT_CENTER
 
@@ -59,6 +63,7 @@ class ChannelAdapter(
             holder.ivLogo.load(finalLogoUrl) {
                 placeholder(R.drawable.app_logo)
                 error(R.drawable.app_logo)
+                size(logoWidthPx, logoHeightPx)
                 scale(Scale.FIT)
             }
         } else {
@@ -104,50 +109,44 @@ class ChannelAdapter(
 }
 
 object GroupLocalization {
-    private val viToEnMap = mapOf(
-        "Việt Nam" to "Vietnam",
-        "Nhật Bản" to "Japan",
-        "Hàn Quốc" to "South Korea",
-        "Trung Quốc" to "China",
-        "Đài Loan" to "Taiwan",
-        "Hồng Kông" to "Hong Kong",
-        "Thái Lan" to "Thailand",
-        "Pháp" to "France",
-        "Ý" to "Italy",
-        "Tây Ban Nha" to "Spain",
-        "Nga" to "Russia",
-        "Ấn Độ" to "India",
-        "Anh" to "UK",
-        "Mỹ" to "USA",
-        "Thể thao" to "Sports",
-        "Tin tức" to "News",
-        "Phim truyện" to "Movies",
-        "Quốc tế" to "International"
+    private val enToZhMap = mapOf(
+        "Vietnam" to "越南",
+        "Japan" to "日本",
+        "South Korea" to "韩国",
+        "China" to "中国",
+        "Taiwan" to "台湾",
+        "Hong Kong" to "香港",
+        "Thailand" to "泰国",
+        "France" to "法国",
+        "Italy" to "意大利",
+        "Spain" to "西班牙",
+        "Russia" to "俄罗斯",
+        "India" to "印度",
+        "UK" to "英国",
+        "USA" to "美国",
+        "Sports" to "体育",
+        "News" to "新闻",
+        "Movies" to "电影",
+        "International" to "国际"
     )
 
-    private val enToViMap = viToEnMap.entries.associate { (vi, en) -> en.lowercase() to vi } + mapOf(
-        "japanese" to "Nhật Bản",
-        "vietnamese" to "Việt Nam",
-        "korean" to "Hàn Quốc",
-        "chinese" to "Trung Quốc",
-        "thai" to "Thái Lan",
-        "french" to "Pháp",
-        "italian" to "Ý",
-        "spanish" to "Tây Ban Nha",
-        "russian" to "Nga",
-        "hindi" to "Ấn Độ",
-        "indian" to "Ấn Độ",
-        "movie" to "Phim truyện",
-        "sport" to "Thể thao"
+    private val zhToEnMap = enToZhMap.entries.associate { (en, zh) -> zh to en } + mapOf(
+        "日本频道" to "Japan",
+        "韩国频道" to "South Korea",
+        "中国频道" to "China",
+        "国际频道" to "International",
+        "体育频道" to "Sports",
+        "新闻频道" to "News",
+        "电影频道" to "Movies"
     )
 
-    fun localize(rawGroup: String, isEnglish: Boolean): String {
+    fun localize(rawGroup: String, isChinese: Boolean): String {
         val trimmed = rawGroup.trim()
         if (trimmed.isEmpty()) return trimmed
-        return if (isEnglish) {
-            viToEnMap[trimmed] ?: trimmed
+        return if (isChinese) {
+            enToZhMap[trimmed] ?: enToZhMap[trimmed.replaceFirstChar { it.uppercase() }] ?: trimmed
         } else {
-            enToViMap[trimmed.lowercase()] ?: trimmed
+            zhToEnMap[trimmed] ?: trimmed
         }
     }
 }
