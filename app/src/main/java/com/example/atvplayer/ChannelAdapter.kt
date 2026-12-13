@@ -33,6 +33,19 @@ class ChannelAdapter(
         notifyDataSetChanged()
     }
 
+    fun updateActiveUrl(activeUrl: String?, bars: Int = signalBars) {
+        playingUrl = activeUrl
+        signalBars = bars
+        notifyDataSetChanged()
+    }
+
+    fun updateSignalBars(bars: Int) {
+        if (signalBars != bars) {
+            signalBars = bars
+            notifyDataSetChanged()
+        }
+    }
+
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ChannelViewHolder {
         val view = LayoutInflater.from(parent.context)
             .inflate(R.layout.item_channel, parent, false)
@@ -91,7 +104,7 @@ class ChannelAdapter(
             if (isPlaying) Color.parseColor("#80D8FF") else Color.WHITE
         )
         holder.tvNumber.setTextColor(
-            if (isPlaying) Color.parseColor("#80D8FF") else Color.parseColor("#E0F7FA")
+            if (isPlaying) Color.parseColor("#80D8FF") else Color.E0F7FA
         )
 
         holder.itemView.setOnClickListener { onItemClick(channel) }
@@ -107,6 +120,9 @@ class ChannelAdapter(
         val tvGroupTag: TextView = itemView.findViewById(R.id.tvGroupTag)
     }
 }
+
+private val Int.Companion.E0F7FA: Int
+    get() = Color.parseColor("#E0F7FA")
 
 object GroupLocalization {
     private val enToZhMap = mapOf(
@@ -143,6 +159,22 @@ object GroupLocalization {
     fun localize(rawGroup: String, isChinese: Boolean): String {
         val trimmed = rawGroup.trim()
         if (trimmed.isEmpty()) return trimmed
+
+        enToZhMap[trimmed]?.let { if (isChinese) return it }
+        zhToEnMap[trimmed]?.let { if (!isChinese) return it }
+
+        val match = Regex("^([^\\p{L}\\p{N}]+\\s*)(.+)$").find(trimmed)
+        if (match != null) {
+            val prefix = match.groupValues[1]
+            val body = match.groupValues[2].trim()
+            val translatedBody = if (isChinese) {
+                enToZhMap[body] ?: enToZhMap[body.replaceFirstChar { it.uppercase() }] ?: body
+            } else {
+                zhToEnMap[body] ?: body
+            }
+            return "$prefix$translatedBody"
+        }
+
         return if (isChinese) {
             enToZhMap[trimmed] ?: enToZhMap[trimmed.replaceFirstChar { it.uppercase() }] ?: trimmed
         } else {
