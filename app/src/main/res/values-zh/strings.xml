@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ATV 直播电视</string>
+    <string name="cat_all">全部</string>
+    <string name="cat_fav">收藏</string>
+    <string name="menu_subtitle">字幕：关闭</string>
+    <string name="menu_epg">节目单 / EPG</string>
+    <string name="menu_favorite">收藏</string>
+    <string name="menu_options">选项（更新 M3U / 语言）</string>
+    <string name="enter_m3u_url">输入 M3U 播放列表链接</string>
+    <string name="btn_update">更新列表</string>
+    <string name="btn_lang">切换语言 (EN/ZH)</string>
+    <string name="updating">正在更新频道列表...</string>
+    <string name="updated_success">频道列表已更新！</string>
+    <string name="channel_not_found">未找到该频道号</string>
+    <string name="btn_reload">重新加载频道列表</string>
+</resources>
