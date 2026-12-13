@@ -88,8 +88,7 @@ object M3uParser {
                 val resolvedGroup = detectCategoryOrRegion(
                     rawGroup = rawGroup,
                     name = resolvedName,
-                    tvgId = currentTvgId,
-                    url = line
+                    tvgId = currentTvgId
                 )
                 channels.add(
                     Channel(
@@ -145,41 +144,38 @@ object M3uParser {
     private fun detectCategoryOrRegion(
         rawGroup: String,
         name: String,
-        tvgId: String,
-        url: String
+        tvgId: String
     ): String {
         val cleanGroup = rawGroup.trim()
         val groupLower = cleanGroup.lowercase(Locale.ROOT)
         val nameLower = name.lowercase(Locale.ROOT)
         val nameAndGroup = "$cleanGroup $name".lowercase(Locale.ROOT)
 
-        // 1. Ưu tiên mã quốc gia trong tvg-id kiểu "CCTV1.cn@SD" hoặc "NHK.jp@SD"
         val tvgCountryMatch = Regex("""\.([a-z]{2})(?:@|$)""", RegexOption.IGNORE_CASE)
             .find(tvgId.trim())
             ?.groupValues
             ?.get(1)
         tvgCountryMatch?.let { mapCountryCodeToCanonical(it) }?.let { return it }
 
-        // 2. Khớp tên nhóm rõ ràng
         val regionAliases = mapOf(
-            "Vietnam" to listOf("vietnam", "viet nam", "việt", "việt nam", "vn", "越南"),
-            "France" to listOf("france", "french", "pháp", "fr", "法国"),
-            "Italy" to listOf("italy", "italian", "ý", "it", "意大利"),
-            "Spain" to listOf("spain", "spanish", "tây ban nha", "es", "西班牙"),
-            "China" to listOf("china", "chinese", "trung", "trung quốc", "cn", "中国"),
-            "Russia" to listOf("russia", "russian", "nga", "ru", "俄罗斯"),
-            "Japan" to listOf("japan", "jp", "japanese", "nhật", "nhật bản", "日本"),
-            "South Korea" to listOf("korea", "south korea", "korean", "hàn", "hàn quốc", "kr", "韩国"),
-            "India" to listOf("india", "indian", "hindi", "ấn độ", "in", "印度"),
-            "Taiwan" to listOf("taiwan", "taiwanese", "đài loan", "tw", "台湾"),
-            "Hong Kong" to listOf("hong kong", "hongkong", "hồng kông", "hk", "香港"),
-            "Thailand" to listOf("thailand", "thai", "thái lan", "th", "泰国"),
-            "UK" to listOf("uk", "united kingdom", "britain", "british", "anh", "gb", "英国"),
-            "USA" to listOf("usa", "united states", "us", "american", "mỹ", "美国")
+            "Vietnam" to listOf("vietnam", "viet nam", "vn", "越南", "vtv"),
+            "France" to listOf("france", "french", "fr", "法国"),
+            "Italy" to listOf("italy", "italian", "it", "意大利"),
+            "Spain" to listOf("spain", "spanish", "es", "西班牙"),
+            "China" to listOf("china", "chinese", "cn", "中国"),
+            "Russia" to listOf("russia", "russian", "ru", "俄罗斯"),
+            "Japan" to listOf("japan", "jp", "japanese", "日本"),
+            "South Korea" to listOf("korea", "south korea", "korean", "kr", "韩国"),
+            "India" to listOf("india", "indian", "hindi", "in", "印度"),
+            "Taiwan" to listOf("taiwan", "taiwanese", "tw", "台湾"),
+            "Hong Kong" to listOf("hong kong", "hongkong", "hk", "香港"),
+            "Thailand" to listOf("thailand", "thai", "th", "泰国"),
+            "UK" to listOf("uk", "united kingdom", "britain", "british", "gb", "英国"),
+            "USA" to listOf("usa", "united states", "us", "american", "美国")
         )
 
         for ((canonical, aliases) in regionAliases) {
-            if (groupLower in aliases) return canonical
+            if (groupLower in aliases || aliases.any { groupLower.contains(it) }) return canonical
         }
 
         if (cleanGroup.isNotEmpty() &&
@@ -188,27 +184,19 @@ object M3uParser {
             return cleanGroup
         }
 
-        // 3. Từ khóa tên kênh Trung Quốc (đặt trước Nhật để tránh nhầm ký tự/từ khóa)
         val chinaKeywords = listOf(
             "cctv", "cgtn", "hunan", "zhejiang", "jiangsu", "dragon tv", "phoenix",
-            "anhui", "shandong", "sichuan", "guangdong", "beijing tv", "shanghai tv",
             "china", "chinese", "中央", "卫视"
         )
         if (chinaKeywords.any { nameAndGroup.contains(it) }) return "China"
 
-        val vietnamKeywords = listOf(
-            "vtv", "htv", "thvl", "vtc", "vtvcab", "antv", "qpvn", "quochoi", "hanoi", "vietnam", "việt nam"
-        )
-        if (vietnamKeywords.any { nameAndGroup.contains(it) }) return "Vietnam"
-
-        val koreaKeywords = listOf(
+        val koreaExactWords = listOf(
             "kbs1", "kbs2", "kbs world", "mbc", "sbs", "jtbc", "tvn", "ytn", "mbn", "chosun", "arirang", "korea", "korean"
         )
-        if (koreaKeywords.any {
+        if (koreaExactWords.any {
                 Regex("""\b${Regex.escape(it)}\b""", RegexOption.IGNORE_CASE).containsMatchIn(nameLower)
             }) return "South Korea"
 
-        // 4. Từ khóa kênh Nhật Bản (chỉ kiểm tra trên tên kênh và dùng ranh giới từ cho mã ngắn)
         val japanExactWords = listOf(
             "nhk", "ntv", "fuji", "tbs", "asahi", "wowow", "mbs", "ytv", "ktv",
             "bs1", "bs2", "bs4", "bs5", "bs6", "bs7", "bs8", "bs11", "bs12",
@@ -223,18 +211,6 @@ object M3uParser {
                 Regex("""\b${Regex.escape(it)}\b""", RegexOption.IGNORE_CASE).containsMatchIn(nameLower)
             }
         ) return "Japan"
-
-        val franceKeywords = listOf("france 24", "france24", "bfm", "cnews", "m6", "tf1", "canal+", "gulli", "lci", "equipe", "arte")
-        if (franceKeywords.any { nameAndGroup.contains(it) }) return "France"
-
-        val taiwanKeywords = listOf("taiwan", "ttv", "ctv", "cts", "ftv", "pts", "ebc")
-        if (taiwanKeywords.any { nameAndGroup.contains(it) }) return "Taiwan"
-
-        val hkKeywords = listOf("hong kong", "tvb", "rthk", "viu", "hoy")
-        if (hkKeywords.any { nameAndGroup.contains(it) }) return "Hong Kong"
-
-        val thaiKeywords = listOf("thailand", "thai", "ch3", "ch7", "thairath", "mcot", "pptv")
-        if (thaiKeywords.any { nameAndGroup.contains(it) }) return "Thailand"
 
         return when {
             listOf("sport", "football", "soccer", "espn", "fox sports", "bein").any { nameAndGroup.contains(it) } -> "Sports"
