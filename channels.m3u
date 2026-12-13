@@ -41,11 +41,11 @@ https://rch01e-alive-hls.akamaized.net/38fb45b25cdb05a1/out/v1/4e907bfabc684a1da
 https://cdn-apne1.tsv2.amagi.tv/linear/amg01287-rakutentvjapan-news1hlscmaf-rakutenjp/playlist.m3u8
 #EXTINF:-1 tvg-id="" tvg-name="FNN Prime Online" tvg-logo="https://channel.rakuten.co.jp/service/img/logo/chlogo-with-number/105_fnn.png" tvg-country="JP" tvg-language="jpn" group-title="🇯🇵| Japan",FNN Prime Online
 https://cdn-uw2-prod.tsv2.amagi.tv/linear/amg01287-rakutentvjapan-news4-cmaf-rakutenjp/playlist.m3u8
-#EXTINF:-1 tvg-id="" tvg-name="MBS News" tvg-logo="https://channel.rakuten.co.jp/service/img/logo/chlogo-with-number/106_mbs.png" tvg-country="JP" tvg-language="jpn" group-title="🇯🇵| Japan",MBS News
-https://cdn-uw2-prod.tsv2.amagi.tv/linear/amg01287-rakutentvjapan-news5-cmaf-rakutenjp/playlist.m3u8
-#EXTINF:-1 tvg-id="" tvg-country="JP" tvg-language="jpn" group-title="🇯🇵| Japan",NHK
+#EXTINF:-1 tvg-id="" tvg-name="MBS News" tvg-logo="https://channel.rakuten.co.jp/serv/playlist.m3u8
+#EXTINF:-1 tvg-id="" tvg-country="JP" tvg-language="jpn" group-title="🇯🇵| Japan",NHKice/img/logo/chlogo-with-number/106_mbs.png" tvg-country="JP" tvg-language="jpn" group-title="🇯🇵| Japan",MBS News
+https://cdn-uw2-prod.tsv2.amagi.tv/linear/amg01287-rakutentvjapan-news5-cmaf-rakutenjp
 https://nhk3.mov3.co/hls/nhk.m3u8
-#EXTINF:-1 tvg-id="" tvg-country="JP" tvg-language="jpn" group-title="🇯🇵| Japan",XXX
+#EXTINF:-1 tvg-id="" tvg-country="JP" tvg-language="jpn" group-title="🇯🇵| Japan",Fuji TV
 https://tv-stream-test.daydreamer-json.cc/stream/bd2dd29080c36c9b01338d329156febe/master.m3u8
 #EXTINF:-1 tvg-id="" tvg-name="NHKGeneralTV.jp@JOJGDTV" tvg-logo="https://i.imgur.com/fAZ2BEZ.png" tvg-country="JP" tvg-language="jpn" group-title="🇯🇵| Japan",NHK General TV JOJG-DTV (1080i)
 https://tv-stream-test.daydreamer-json.cc/fe8bf835820fb530467f75a9cb761504/master.m3u8
