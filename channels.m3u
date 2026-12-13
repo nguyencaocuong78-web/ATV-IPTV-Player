@@ -1,7 +1,7 @@
 #EXTM3U
 
 #EXTINF:-1 group-title="🇻🇳| VTV" tvg-logo="https://i.imgur.com/nfkmvAY.png",VTV1
-#https://livesct.vtvprime.vn/Live_DASHDRM1/VTV1_HD/manifest.mpd
+https://livesct.vtvprime.vn/Live_DASHDRM1/VTV1_HD/manifest.mpd
 
 
 #EXTINF:-1 group-title="🇻🇳| VTV" tvg-logo="https://i.imgur.com/BVwi3K3.png",VTV2
@@ -27,7 +27,7 @@
 #EXTINF:-1 group-title="🇻🇳| VTV" tvg-logo="https://raw.githubusercontent.com/ntd249/logochannel/refs/heads/main/VTV10.png",VTV10
 
 # --------------------- JAPAN-------------------
-
+#EXTM3U
 #EXTINF:-1 tvg-id="" tvg-name="CGNTV Japan" tvg-logo="https://i.imgur.com/5LNZeVq.png" tvg-country="JP" tvg-language="jpn" group-title="🇯🇵| 日本",CGNTV Japan
 #EXTVLCOPT:http-referrer=http://japan.cgntv.net/HD_player_jp.html
 https://d2p4mrcwl6ly4.cloudfront.net/out/v1/8d50f69fdbbf411a8d302743e4263716/CGNWebLiveJP.m3u8
@@ -55,7 +55,7 @@ https://tv-stream-test.daydreamer-json.cc/stream/bd2dd29080c36c9b01338d329156feb
 https://tv-stream-test.daydreamer-json.cc/stream/1668b5a43560598b385ccf33fd2d5f43/master.m3u8
 
 #------------------CHINA------------------------
-
+#EXTM3U
 #EXTINF:-1 tvg-logo="https://live.fanmingming.cn/tv/CCTV1.png" group-title="🇨🇳| 中国",CCTV-1 综合 
 http://74.91.26.218:82/live/cctv1hd.m3u8
 #EXTINF:-1 tvg-logo="https://live.fanmingming.cn/tv/CCTV1.png" group-title="🇨🇳| 中国",CCTV-1 综合 (备用 2)
@@ -157,7 +157,7 @@ https://epg.pw/stream/5c0663273403c40461cd1ae04cc5cfa4bb9d5d626270d5ec1754aeb554
 http://38.64.72.148/hls/modn/list/4013/chunklist0.m3u8
 
 # -----------------South Korea-------------------------
-
+#EXTM3U
 #EXTINF:-1 tvg-logo="https://www.abn.co.kr/resources/images/logo.png" group-title="🇰🇷| 한국", ABN
 https://vod2.abn.co.kr/IPHONE/abn.m3u8
 #EXTINF:-1 tvg-logo="https://i.imgur.com/Asu5pE9.png" group-title="🇰🇷| 한국", Arirang TV
@@ -198,7 +198,7 @@ https://cdntv.tbs.seoul.kr/tbs/tbs_tv_web.smil/playlist.m3u8
 http://59.23.231.102:1935/live/UBCstream/playlist.m3u8
 
 #-------------------------India-----------------------------#
-
+#EXTM3U
 #EXTINF:-1 tvg-id="Aastha.in@SD" tvg-country="IN" tvg-logo="https://i.imgur.com/IqgrV92.png" group-title="India",Aastha
 https://cdn.pishow.tv/ott/live/1454/master.m3u8
 #EXTINF:-1 tvg-id="AasthaBhajan.in@SD" tvg-country="IN" tvg-logo="https://dtil.tmsimg.com/assets/s142514_ld_h15_aa.png?lock=720x540" group-title="India",Aastha Bhajan
@@ -279,7 +279,7 @@ https://d393sxaxig6bax.cloudfront.net/out/v1/589cf2cf44bf42bb941e817a2240d62e/in
 https://d2g1vdc6ozl2o8.cloudfront.net/out/v1/0a0dc7d7911b4fddbb4dfc963fdd4b9e/index.m3u8
 
 #-------------------------------- KÊNH QUỐC TẾ TỔNG HỢP ------------------------
-
+#EXTM3U
 #EXTINF:-1 tvg-id="france24eng" group-title="International" tvg-logo="https://i.postimg.cc/1zzppZKc/France-24-logo-(2013)-svg.png", France 24
 https://live.france24.com/hls/live/2037218/F24_EN_HI_HLS/master_5000.m3u8
 #EXTINF:-1 tvg-logo="https://img-ali1.tv360.vn/image1/2024/05/03/23/1714753734110/8e356cdac7e9_640_360.png" group-title="International",TV5MONDE
