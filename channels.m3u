@@ -56,33 +56,34 @@ https://tv-stream-test.daydreamer-json.cc/stream/1668b5a43560598b385ccf33fd2d5f4
 
 #------------------CHINA------------------------#
 
-#EXTINF:-1 group-title="🇨🇳| 中国",CCTV-1 综合 tvg-logo="https://live.fanmingming.cn/tv/CCTV1.png"
+#EXTINF:-1 tvg-logo="https://live.fanmingming.cn/tv/CCTV1.png" group-title="🇨🇳| 中国",CCTV-1 综合 
 http://74.91.26.218:82/live/cctv1hd.m3u8
-#EXTINF:-1 group-title="🇨🇳| 中国",CCTV-1 综合 (备用 2) tvg-logo="https://live.fanmingming.cn/tv/CCTV1.png"
+#EXTINF:-1 tvg-logo="https://live.fanmingming.cn/tv/CCTV1.png" group-title="🇨🇳| 中国",CCTV-1 综合 (备用 2)
 http://198.204.228.26/live/cctv1hd.m3u8
-#EXTINF:-1 group-title="🇨🇳| 中国",CCTV-1 综合 (备用 3) tvg-logo="https://live.fanmingming.cn/tv/CCTV1.png"
+#EXTINF:-1 tvg-logo="https://live.fanmingming.cn/tv/CCTV1.png" group-title="🇨🇳| 中国",CCTV-1 综合 (备用 3)
 http://120.40.39.246:352/newlive/live/hls/1/live.m3u8
-#EXTINF:-1 group-title="🇨🇳| 中国",CCTV-2 财经 tvg-logo="https://live.fanmingming.cn/tv/CCTV2.png"
+#EXTINF:-1 tvg-logo="https://live.fanmingming.cn/tv/CCTV2.png" group-title="🇨🇳| 中国",CCTV-2 财经
 http://173.208.234.146/live/cctv2.m3u8
-#EXTINF:-1 group-title="🇨🇳| 中国",CCTV-2 财经 (备用 2) tvg-logo="https://live.fanmingming.cn/tv/CCTV2.png"
+#EXTINF:-1 tvg-logo="https://live.fanmingming.cn/tv/CCTV2.png" group-title="🇨🇳| 中国",CCTV-2 财经 (备用 2)
 http://74.91.26.218:82/live/cctv2hd.m3u8
-#EXTINF:-1 group-title="🇨🇳| 中国",CCTV-2 财经 (备用 3) tvg-logo="https://live.fanmingming.cn/tv/CCTV2.png"
+#EXTINF:-1 tvg-logo="https://live.fanmingming.cn/tv/CCTV2.png" group-title="🇨🇳| 中国",CCTV-2 财经 (备用 3)
 http://shangyan-livod-cdn.cmsrict.com/gitv_live/G_CCTV-2-HQ/G_CCTV-2-HQ.m3u8
-#EXTINF:-1 group-title="🇨🇳| 中国",CCTV-3 综艺 tvg-logo="https://live.fanmingming.cn/tv/CCTV3.png"
+
+#EXTINF:-1 tvg-logo="https://live.fanmingming.cn/tv/CCTV3.png" group-title="🇨🇳| 中国",CCTV-3 综艺
 http://120.40.39.246:352/newlive/live/hls/3/live.m3u8
-#EXTINF:-1 group-title="🇨🇳| 中国",CCTV-3 综艺 (备用 2) tvg-logo="https://live.fanmingming.cn/tv/CCTV3.png"
+#EXTINF:-1 tvg-logo="https://live.fanmingming.cn/tv/CCTV3.png" group-title="🇨🇳| 中国",CCTV-3 综艺 (备用 2)
 http://74.91.26.218:82/live/cctv3hd.m3u8
-#EXTINF:-1 group-title="🇨🇳| 中国",CCTV-3 综艺 (备用 3) tvg-logo="https://live.fanmingming.cn/tv/CCTV3.png"
+#EXTINF:-1 tvg-logo="https://live.fanmingming.cn/tv/CCTV3.png" group-title="🇨🇳| 中国",CCTV-3 综艺 (备用 3)
 http://120.198.95.220:9901/tsfile/live/1017_1.m3u8?key=txiptv&playlive=1&down=1
-#EXTINF:-1 group-title="🇨🇳| 中国",CCTV-4 中文国际 tvg-logo="https://live.fanmingming.cn/tv/CCTV4.png"
+#EXTINF:-1 tvg-logo="https://live.fanmingming.cn/tv/CCTV4.png" group-title="🇨🇳| 中国",CCTV-4 中文国际
 http://173.208.212.130:8181/1080p/cctv4.m3u8
-#EXTINF:-1 group-title="🇨🇳| 中国",CCTV-4 中文国际 (备用 2) tvg-logo="https://live.fanmingming.cn/tv/CCTV4.png"
+#EXTINF:-1 tvg-logo="https://live.fanmingming.cn/tv/CCTV4.png" group-title="🇨🇳| 中国",CCTV-4 中文国际 (备用 2)
 http://107.150.60.122/live/cctv4hd.m3u8
-#EXTINF:-1 group-title="🇨🇳| 中国",CCTV-4 中文国际 (备用 3) tvg-logo="https://live.fanmingming.cn/tv/CCTV4.png"
+#EXTINF:-1 tvg-logo="https://live.fanmingming.cn/tv/CCTV4.png" group-title="🇨🇳| 中国",CCTV-4 中文国际 (备用 3)
 http://74.91.26.218:82/live/cctv4hd.m3u8
-#EXTINF:-1 group-title="🇨🇳| 中国",CCTV-5 体育 tvg-logo="https://live.fanmingming.cn/tv/CCTV5.png"
+#EXTINF:-1 tvg-logo="https://live.fanmingming.cn/tv/CCTV5.png" group-title="🇨🇳| 中国",CCTV-5 体育
 http://107.150.60.122/live/cctv5hd.m3u8
-#EXTINF:-1 group-title="🇨🇳| 中国",CCTV-5 体育 (备用 2) tvg-logo="https://live.fanmingming.cn/tv/CCTV5.png"
+#EXTINF:-1 tvg-logo="https://live.fanmingming.cn/tv/CCTV5.png" group-title="🇨🇳| 中国",CCTV-5 体育 (备用 2)
 http://38.75.136.137:98/gslb/dsdqpub/cctv5p.m3u8?auth=testpub
 #EXTINF:-1 group-title="🇨🇳| 中国",CCTV-6 电影 tvg-logo="https://live.fanmingming.cn/tv/CCTV6.png"
 http://183.11.239.36:808/hls/94/index.m3u8
