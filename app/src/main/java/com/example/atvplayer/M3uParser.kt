@@ -36,6 +36,7 @@ object M3uParser {
         var pendingName: String? = null
         var pendingLogo = ""
         var pendingGroup = "General"
+        var pendingTvgId = ""
         var pendingUserAgent = ""
         var pendingReferrer = ""
         var pendingLicenseType = ""
@@ -45,6 +46,7 @@ object M3uParser {
             pendingName = null
             pendingLogo = ""
             pendingGroup = "General"
+            pendingTvgId = ""
             pendingUserAgent = ""
             pendingReferrer = ""
             pendingLicenseType = ""
@@ -57,13 +59,10 @@ object M3uParser {
             val line = rawLine.trim()
             if (line.isEmpty()) continue
 
-            // 1. Gặp dòng khai báo kênh mới (#EXTINF:)
             if (line.startsWith("#EXTINF:", ignoreCase = true)) {
-                // Nếu kênh trước đó chưa có URL hợp lệ (do URL bị comment #https://...), bỏ qua kênh trước
                 resetPending()
 
                 val infoPart = line.substringAfter(":", "")
-                // Tách phần tên kênh sau dấu phẩy cuối cùng (bỏ dấu # thừa ở cuối tên nếu có)
                 val commaIdx = infoPart.lastIndexOf(',')
                 val rawName = if (commaIdx >= 0) {
                     infoPart.substring(commaIdx + 1).trim().removeSuffix("#").trim()
@@ -75,12 +74,12 @@ object M3uParser {
 
                 pendingName = rawName.ifEmpty { "Channel $channelCounter" }
                 pendingLogo = extractAttribute(attrsPart, "tvg-logo")
+                pendingTvgId = extractAttribute(attrsPart, "tvg-id")
                 val parsedGroup = extractAttribute(attrsPart, "group-title").trim()
                 pendingGroup = if (parsedGroup.isNotEmpty()) parsedGroup else "General"
                 continue
             }
 
-            // 2. Đọc các thẻ cấu hình đi kèm kênh (#EXTVLCOPT / #KODIPROP)
             if (line.startsWith("#EXTVLCOPT:", ignoreCase = true)) {
                 val opt = line.substringAfter(":", "").trim()
                 when {
@@ -107,16 +106,13 @@ object M3uParser {
                 continue
             }
 
-            // 3. Nếu dòng bắt đầu bằng '#' (ví dụ #EXTM3U, ##EXTINF, #https://..., #---JAPAN---)
             if (line.startsWith("#")) {
-                // Nếu đang chờ URL cho một #EXTINF mà gặp dòng #https:// bị comment tắt -> hủy kênh đang chờ này
                 if (pendingName != null && (line.startsWith("#http://", ignoreCase = true) || line.startsWith("#https://", ignoreCase = true))) {
                     resetPending()
                 }
                 continue
             }
 
-            // 4. Dòng không có '#' ở đầu -> chính là URL luồng phát
             val cleanUrl = line.removeSuffix("#").trim()
             if (cleanUrl.startsWith("http://", ignoreCase = true) ||
                 cleanUrl.startsWith("https://", ignoreCase = true) ||
@@ -131,6 +127,7 @@ object M3uParser {
                         url = cleanUrl,
                         logo = pendingLogo,
                         group = pendingGroup,
+                        tvgId = pendingTvgId,
                         userAgent = pendingUserAgent,
                         licenseType = pendingLicenseType,
                         licenseKey = pendingLicenseKey
