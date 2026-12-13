@@ -15,7 +15,6 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
 import android.text.InputType
-import android.util.Base64
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
@@ -189,6 +188,8 @@ class MainActivity : AppCompatActivity() {
                 parentOfGroup.removeViewAt(idx)
                 val hScroll = HorizontalScrollView(this).apply {
                     isHorizontalScrollBarEnabled = false
+                    isFocusable = false
+                    descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
                     layoutParams = LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT,
                         LinearLayout.LayoutParams.WRAP_CONTENT
@@ -200,6 +201,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         rvChannels.layoutManager = LinearLayoutManager(this)
+        rvChannels.setItemViewCacheSize(16)
         adapter = ChannelAdapter(emptyList(), isChineseLang) { channel ->
             playChannel(channel)
             hideAllMenus()
@@ -302,7 +304,7 @@ class MainActivity : AppCompatActivity() {
             override fun onPlayerError(error: PlaybackException) {
                 Toast.makeText(
                     this@MainActivity,
-                    "Playback error (${error.errorCodeName}): ${error.message ?: ""}",
+                    "Playback error (${error.errorCodeName}):${error.message ?: ""}",
                     Toast.LENGTH_LONG
                 ).show()
             }
@@ -314,7 +316,7 @@ class MainActivity : AppCompatActivity() {
                     else -> 1
                 }
                 refreshStreamQualityLabel()
-                adapter.updateData(displayedChannels, activeChannel?.url, currentSignalBars, isChineseLang)
+                adapter.updateSignalBars(currentSignalBars)
             }
 
             override fun onVideoSizeChanged(videoSize: VideoSize) {
@@ -344,7 +346,7 @@ class MainActivity : AppCompatActivity() {
                     }
                 }
                 refreshStreamQualityLabel()
-                adapter.updateData(displayedChannels, activeChannel?.url, currentSignalBars, isChineseLang)
+                adapter.updateSignalBars(currentSignalBars)
             }
         })
     }
@@ -435,7 +437,7 @@ class MainActivity : AppCompatActivity() {
                 if (list.isNotEmpty()) {
                     allChannels = list
                     buildGroupTabs()
-                    selectTabByIndex(0)
+                    selectTabByIndex(0, requestFocusOnTab = false)
 
                     val prefs = getSharedPreferences("atv_prefs", Context.MODE_PRIVATE)
                     val lastUrl = prefs.getString("last_channel_url", null)
@@ -460,23 +462,19 @@ class MainActivity : AppCompatActivity() {
         tabKeys.add("ALL")
         tabKeys.add("FAV")
 
-        val dynamicGroups = allChannels
+        val m3uGroups = allChannels
             .map { it.group.trim() }
             .filter { it.isNotEmpty() }
-            .groupingBy { it }
-            .eachCount()
-            .entries
-            .sortedByDescending { it.value }
-            .map { it.key }
+            .distinct()
 
-        tabKeys.addAll(dynamicGroups)
+        tabKeys.addAll(m3uGroups)
 
         val density = resources.displayMetrics.density
         for ((idx, key) in tabKeys.withIndex()) {
             val count = when (key) {
                 "ALL" -> allChannels.size
                 "FAV" -> allChannels.count { favoriteUrls.contains(it.url) }
-                else -> allChannels.count { it.group == key }
+                else -> allChannels.count { it.group.trim() == key }
             }
             val displayGroupName = when (key) {
                 "ALL" -> getString(R.string.cat_all)
@@ -485,11 +483,14 @@ class MainActivity : AppCompatActivity() {
             }
 
             val btn = Button(this).apply {
+                tag = idx
                 text = "$displayGroupName ($count)"
                 textSize = 12.5f
                 isAllCaps = false
                 minWidth = 0
                 minimumWidth = 0
+                isFocusable = true
+                isFocusableInTouchMode = true
                 val params = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
@@ -503,36 +504,58 @@ class MainActivity : AppCompatActivity() {
                     (16 * density).toInt(),
                     (6 * density).toInt()
                 )
-                setOnClickListener { selectTabByIndex(idx) }
+                setOnFocusChangeListener { v, hasFocus ->
+                    val focusedIdx = v.tag as? Int ?: return@setOnFocusChangeListener
+                    applySingleTabStyle(this, focusedIdx == currentTabIndex, hasFocus)
+                    if (hasFocus && focusedIdx != currentTabIndex) {
+                        selectTabByIndex(focusedIdx, requestFocusOnTab = false)
+                    }
+                }
+                setOnClickListener { v ->
+                    val clickedIdx = v.tag as? Int ?: idx
+                    selectTabByIndex(clickedIdx, requestFocusOnTab = true)
+                }
             }
             groupContainer.addView(btn)
         }
         applyTabHighlight()
     }
 
-    private fun applyTabHighlight() {
+    private fun applySingleTabStyle(btn: Button, isSelected: Boolean, hasFocus: Boolean) {
         val density = resources.displayMetrics.density
-        for (i in 0 until groupContainer.childCount) {
-            val child = groupContainer.getChildAt(i) as? Button ?: continue
-            val isSelected = i == currentTabIndex
-            val shape = GradientDrawable().apply {
-                shape = GradientDrawable.RECTANGLE
-                cornerRadius = 6f * density
-                if (isSelected) {
+        val shape = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = 6f * density
+            when {
+                hasFocus -> {
+                    setColor(Color.parseColor("#1E88E5"))
+                    setStroke((2.5f * density).toInt(), Color.WHITE)
+                }
+                isSelected -> {
                     setColor(Color.parseColor("#FFFFFF"))
                     setStroke((2f * density).toInt(), Color.parseColor("#1E88E5"))
-                } else {
+                }
+                else -> {
                     setColor(Color.parseColor("#B3161F30"))
                     setStroke((1f * density).toInt(), Color.parseColor("#66FFFFFF"))
                 }
             }
-            child.background = shape
-            child.setTextColor(if (isSelected) Color.parseColor("#0D1321") else Color.parseColor("#FFFFFF"))
-            child.paint.isFakeBoldText = isSelected
+        }
+        btn.background = shape
+        btn.setTextColor(
+            if (isSelected && !hasFocus) Color.parseColor("#0D1321") else Color.WHITE
+        )
+        btn.paint.isFakeBoldText = isSelected || hasFocus
+    }
+
+    private fun applyTabHighlight() {
+        for (i in 0 until groupContainer.childCount) {
+            val child = groupContainer.getChildAt(i) as? Button ?: continue
+            applySingleTabStyle(child, i == currentTabIndex, child.hasFocus())
         }
     }
 
-    private fun selectTabByIndex(index: Int) {
+    private fun selectTabByIndex(index: Int, requestFocusOnTab: Boolean = false) {
         if (tabKeys.isEmpty()) return
         currentTabIndex = ((index % tabKeys.size) + tabKeys.size) % tabKeys.size
         val selectedKey = tabKeys[currentTabIndex]
@@ -543,14 +566,18 @@ class MainActivity : AppCompatActivity() {
         if (selectedChild != null && groupContainer.parent is HorizontalScrollView) {
             val hScroll = groupContainer.parent as HorizontalScrollView
             hScroll.post {
-                hScroll.smoothScrollTo((selectedChild.left - 40).coerceAtLeast(0), 0)
+                val targetScrollX = (selectedChild.left - 48).coerceAtLeast(0)
+                hScroll.smoothScrollTo(targetScrollX, 0)
+                if (requestFocusOnTab && !selectedChild.hasFocus()) {
+                    selectedChild.requestFocus()
+                }
             }
         }
 
         displayedChannels = when (selectedKey) {
             "ALL" -> allChannels
             "FAV" -> allChannels.filter { favoriteUrls.contains(it.url) }
-            else -> allChannels.filter { it.group == selectedKey }
+            else -> allChannels.filter { it.group.trim() == selectedKey }
         }
         adapter.updateData(displayedChannels, activeChannel?.url, currentSignalBars, isChineseLang)
         if (displayedChannels.isNotEmpty()) {
@@ -565,11 +592,13 @@ class MainActivity : AppCompatActivity() {
             GroupLocalization.localize(channel.group, isChineseLang)
         val logoView = findViewById<ImageView>(R.id.ivCurrentLogo)
         val density = resources.displayMetrics.density
+        val logoW = (88 * density).toInt()
+        val logoH = (36 * density).toInt()
         logoView.layoutParams = logoView.layoutParams.apply {
-            width = (88 * density).toInt()
-            height = (36 * density).toInt()
+            width = logoW
+            height = logoH
         }
-        logoView.minimumWidth = (88 * density).toInt()
+        logoView.minimumWidth = logoW
         logoView.setPadding(3, 2, 3, 2)
         logoView.scaleType = ImageView.ScaleType.FIT_CENTER
         val finalLogoUrl = LogoResolver.resolve(channel)
@@ -577,6 +606,7 @@ class MainActivity : AppCompatActivity() {
             logoView.load(finalLogoUrl) {
                 placeholder(R.drawable.app_logo)
                 error(R.drawable.app_logo)
+                size(logoW, logoH)
                 scale(Scale.FIT)
             }
         } else {
@@ -600,7 +630,7 @@ class MainActivity : AppCompatActivity() {
                 .apply()
 
             updateBottomChannelInfo(channel)
-            adapter.updateData(displayedChannels, activeChannel?.url, currentSignalBars, isChineseLang)
+            adapter.updateActiveUrl(activeChannel?.url, currentSignalBars)
 
             val mediaSource = buildMediaSourceForChannel(channel)
             player.stop()
@@ -649,12 +679,28 @@ class MainActivity : AppCompatActivity() {
             }
 
             if (leftDrawer.visibility == View.VISIBLE) {
+                val focused = currentFocus
+                if (focused is Button && focused.parent === groupContainer) {
+                    val focusedIdx = focused.tag as? Int ?: currentTabIndex
+                    if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER) {
+                        selectTabByIndex(focusedIdx, requestFocusOnTab = true)
+                        return true
+                    }
+                    if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN && displayedChannels.isNotEmpty()) {
+                        rvChannels.scrollToPosition(0)
+                        rvChannels.post {
+                            rvChannels.findViewHolderForAdapterPosition(0)?.itemView?.requestFocus()
+                                ?: rvChannels.requestFocus()
+                        }
+                        return true
+                    }
+                }
                 if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT) {
-                    selectTabByIndex(currentTabIndex - 1)
+                    selectTabByIndex(currentTabIndex - 1, requestFocusOnTab = true)
                     return true
                 }
                 if (keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) {
-                    selectTabByIndex(currentTabIndex + 1)
+                    selectTabByIndex(currentTabIndex + 1, requestFocusOnTab = true)
                     return true
                 }
             }
@@ -753,7 +799,7 @@ class MainActivity : AppCompatActivity() {
             .edit().putStringSet("favorites", favoriteUrls).apply()
         updateFavoriteButtonText(current)
         buildGroupTabs()
-        selectTabByIndex(currentTabIndex)
+        selectTabByIndex(currentTabIndex, requestFocusOnTab = false)
     }
 
     private fun updateFavoriteButtonText(channel: Channel) {
@@ -1045,28 +1091,3 @@ class MainActivity : AppCompatActivity() {
                 @Suppress("DEPRECATION")
                 packageManager.queryIntentActivities(installIntent, PackageManager.MATCH_DEFAULT_ONLY)
             }
-
-            for (resolveInfo in resolvedActivities) {
-                grantUriPermission(
-                    resolveInfo.activityInfo.packageName,
-                    apkUri,
-                    Intent.FLAG_GRANT_READ_URI_PERMISSION
-                )
-            }
-
-            startActivity(installIntent)
-        } catch (_: Exception) {
-        }
-    }
-
-    override fun onStop() {
-        super.onStop()
-        player.pause()
-    }
-
-    override fun onDestroy() {
-        super.onDestroy()
-        cancelBottomOverlayTimer()
-        player.release()
-    }
-}
