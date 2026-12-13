@@ -160,7 +160,7 @@ http://38.64.72.148/hls/modn/list/4013/chunklist0.m3u8
 
 #EXTINF:-1 tvg-logo="https://www.abn.co.kr/resources/images/logo.png" group-title="🇰🇷| 한국",ABN
 https://vod2.abn.co.kr/IPHONE/abn.m3u8
-#EXTINF:-1 tvg-logo="https://i.imgur.com/Asu5pE9.png" group-title="🇰🇷| 한국",cArirang TV
+#EXTINF:-1 tvg-logo="https://i.imgur.com/Asu5pE9.png" group-title="🇰🇷| 한국",Arirang TV
 http://amdlive-ch01.ctnd.com.edgesuite.net/arirang_1ch/smil:arirang_1ch.smil/playlist.m3u8
 #EXTINF:-1 tvg-id="BTNTV.kr" tvg-country="KR" tvg-language="kor" tvg-logo="https://i.imgur.com/sOoS7RQ.png" group-title="🇰🇷| 한국",BTN TV
 https://btn.nowcdn.co.kr/btn/btnlive2m/playlist.m3u8
