@@ -1,3 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">ATV Live TV</string>
     <string name="cat_all">All</string>
@@ -8,7 +9,7 @@
     <string name="menu_options">Options (Update M3U / Lang)</string>
     <string name="enter_m3u_url">Enter M3U Playlist URL</string>
     <string name="btn_update">Update List</string>
-    <string name="btn_lang">Switch Language (EN/VI)</string>
+    <string name="btn_lang">Switch Language (EN/ZH)</string>
     <string name="updating">Updating channel list...</string>
     <string name="updated_success">Channel list updated!</string>
     <string name="channel_not_found">Channel number not found</string>
