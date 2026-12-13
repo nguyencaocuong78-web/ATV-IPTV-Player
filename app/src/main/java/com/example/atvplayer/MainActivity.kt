@@ -20,6 +20,7 @@ import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.*
+import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.FileProvider
 import androidx.lifecycle.lifecycleScope
@@ -96,17 +97,52 @@ class MainActivity : AppCompatActivity() {
     private var currentBitrateText = ""
     private var currentSignalBars = 3
 
+    private var lastBackPressTime: Long = 0L
+    private val exitConfirmWindowMs = 2000L
+
     override fun onCreate(savedInstanceState: Bundle?) {
         applySavedLocale()
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
         initViews()
+        setupBackHandler()
         hideAllMenus()
         initPlayer()
         loadFavorites()
         fetchChannelsFromRemote(getActiveM3uUrl())
         checkForApkUpdate()
+    }
+
+    private fun setupBackHandler() {
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                handleDoubleBackToExit()
+            }
+        })
+    }
+
+    private fun handleDoubleBackToExit(): Boolean {
+        if (leftDrawer.visibility == View.VISIBLE || bottomOverlay.visibility == View.VISIBLE) {
+            hideAllMenus()
+            return true
+        }
+
+        val now = System.currentTimeMillis()
+        if (now - lastBackPressTime <= exitConfirmWindowMs) {
+            lastBackPressTime = 0L
+            finish()
+            return true
+        }
+
+        lastBackPressTime = now
+        val msg = if (isChineseLang) {
+            "再按一次返回键退出应用"
+        } else {
+            "Press Back again to exit"
+        }
+        Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+        return true
     }
 
     private fun getActiveM3uUrl(): String {
@@ -646,10 +682,7 @@ class MainActivity : AppCompatActivity() {
             }
 
             if (keyCode == KeyEvent.KEYCODE_BACK) {
-                if (leftDrawer.visibility == View.VISIBLE || bottomOverlay.visibility == View.VISIBLE) {
-                    hideAllMenus()
-                    return true
-                }
+                return handleDoubleBackToExit()
             }
         }
         return super.dispatchKeyEvent(event)
