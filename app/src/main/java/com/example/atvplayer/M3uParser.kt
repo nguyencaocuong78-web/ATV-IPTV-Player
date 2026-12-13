@@ -124,20 +124,20 @@ object M3uParser {
 
     private fun mapCountryCodeToCanonical(code: String): String? {
         return when (code.lowercase(Locale.ROOT)) {
-            "vn" -> "Việt Nam"
-            "kr" -> "Hàn Quốc"
-            "jp" -> "Nhật Bản"
-            "cn" -> "Trung Quốc"
-            "tw" -> "Đài Loan"
-            "hk" -> "Hồng Kông"
-            "th" -> "Thái Lan"
-            "fr" -> "Pháp"
-            "it" -> "Ý"
-            "es" -> "Tây Ban Nha"
-            "ru" -> "Nga"
-            "in" -> "Ấn Độ"
-            "uk", "gb" -> "Anh"
-            "us" -> "Mỹ"
+            "vn" -> "Vietnam"
+            "kr" -> "South Korea"
+            "jp" -> "Japan"
+            "cn" -> "China"
+            "tw" -> "Taiwan"
+            "hk" -> "Hong Kong"
+            "th" -> "Thailand"
+            "fr" -> "France"
+            "it" -> "Italy"
+            "es" -> "Spain"
+            "ru" -> "Russia"
+            "in" -> "India"
+            "uk", "gb" -> "UK"
+            "us" -> "USA"
             else -> null
         }
     }
@@ -150,30 +150,32 @@ object M3uParser {
     ): String {
         val cleanGroup = rawGroup.trim()
         val groupLower = cleanGroup.lowercase(Locale.ROOT)
+        val nameLower = name.lowercase(Locale.ROOT)
         val nameAndGroup = "$cleanGroup $name".lowercase(Locale.ROOT)
-        val fullSource = "$cleanGroup $name $tvgId $url".lowercase(Locale.ROOT)
 
+        // 1. Ưu tiên mã quốc gia trong tvg-id kiểu "CCTV1.cn@SD" hoặc "NHK.jp@SD"
         val tvgCountryMatch = Regex("""\.([a-z]{2})(?:@|$)""", RegexOption.IGNORE_CASE)
             .find(tvgId.trim())
             ?.groupValues
             ?.get(1)
         tvgCountryMatch?.let { mapCountryCodeToCanonical(it) }?.let { return it }
 
+        // 2. Khớp tên nhóm rõ ràng
         val regionAliases = mapOf(
-            "Việt Nam" to listOf("vietnam", "viet nam", "việt", "việt nam", "vn"),
-            "Pháp" to listOf("france", "french", "pháp", "fr"),
-            "Ý" to listOf("italy", "italian", "ý", "it"),
-            "Tây Ban Nha" to listOf("spain", "spanish", "tây ban nha", "es"),
-            "Trung Quốc" to listOf("china", "chinese", "trung", "trung quốc", "cn"),
-            "Nga" to listOf("russia", "russian", "nga", "ru"),
-            "Nhật Bản" to listOf("japan", "jp", "japanese", "nhật", "nhật bản"),
-            "Hàn Quốc" to listOf("korea", "south korea", "korean", "hàn", "hàn quốc", "kr"),
-            "Ấn Độ" to listOf("india", "indian", "hindi", "ấn độ", "in"),
-            "Đài Loan" to listOf("taiwan", "taiwanese", "đài loan", "tw"),
-            "Hồng Kông" to listOf("hong kong", "hongkong", "hồng kông", "hk"),
-            "Thái Lan" to listOf("thailand", "thai", "thái lan", "th"),
-            "Anh" to listOf("uk", "united kingdom", "britain", "british", "anh", "gb"),
-            "Mỹ" to listOf("usa", "united states", "us", "american", "mỹ")
+            "Vietnam" to listOf("vietnam", "viet nam", "việt", "việt nam", "vn", "越南"),
+            "France" to listOf("france", "french", "pháp", "fr", "法国"),
+            "Italy" to listOf("italy", "italian", "ý", "it", "意大利"),
+            "Spain" to listOf("spain", "spanish", "tây ban nha", "es", "西班牙"),
+            "China" to listOf("china", "chinese", "trung", "trung quốc", "cn", "中国"),
+            "Russia" to listOf("russia", "russian", "nga", "ru", "俄罗斯"),
+            "Japan" to listOf("japan", "jp", "japanese", "nhật", "nhật bản", "日本"),
+            "South Korea" to listOf("korea", "south korea", "korean", "hàn", "hàn quốc", "kr", "韩国"),
+            "India" to listOf("india", "indian", "hindi", "ấn độ", "in", "印度"),
+            "Taiwan" to listOf("taiwan", "taiwanese", "đài loan", "tw", "台湾"),
+            "Hong Kong" to listOf("hong kong", "hongkong", "hồng kông", "hk", "香港"),
+            "Thailand" to listOf("thailand", "thai", "thái lan", "th", "泰国"),
+            "UK" to listOf("uk", "united kingdom", "britain", "british", "anh", "gb", "英国"),
+            "USA" to listOf("usa", "united states", "us", "american", "mỹ", "美国")
         )
 
         for ((canonical, aliases) in regionAliases) {
@@ -186,46 +188,59 @@ object M3uParser {
             return cleanGroup
         }
 
+        // 3. Từ khóa tên kênh Trung Quốc (đặt trước Nhật để tránh nhầm ký tự/từ khóa)
+        val chinaKeywords = listOf(
+            "cctv", "cgtn", "hunan", "zhejiang", "jiangsu", "dragon tv", "phoenix",
+            "anhui", "shandong", "sichuan", "guangdong", "beijing tv", "shanghai tv",
+            "china", "chinese", "中央", "卫视"
+        )
+        if (chinaKeywords.any { nameAndGroup.contains(it) }) return "China"
+
         val vietnamKeywords = listOf(
             "vtv", "htv", "thvl", "vtc", "vtvcab", "antv", "qpvn", "quochoi", "hanoi", "vietnam", "việt nam"
         )
-        if (vietnamKeywords.any { nameAndGroup.contains(it) }) return "Việt Nam"
+        if (vietnamKeywords.any { nameAndGroup.contains(it) }) return "Vietnam"
 
         val koreaKeywords = listOf(
-            "kbs1", "kbs2", "kbs world", "kbs ", "mbc ", "sbs ", "jtbc", "tvn", "ytn", "mbn", "chosun", "arirang", "korea", "korean", "hàn quốc"
+            "kbs1", "kbs2", "kbs world", "mbc", "sbs", "jtbc", "tvn", "ytn", "mbn", "chosun", "arirang", "korea", "korean"
         )
-        if (koreaKeywords.any { nameAndGroup.contains(it) }) return "Hàn Quốc"
+        if (koreaKeywords.any {
+                Regex("""\b${Regex.escape(it)}\b""", RegexOption.IGNORE_CASE).containsMatchIn(nameLower)
+            }) return "South Korea"
 
-        val japanKeywords = listOf(
-            "nhk", "nippon", "ntv", "fuji", "tbs", "asahi", "tv tokyo", "tokyo mx",
-            "bs1", "bs2", "bs4", "bs5", "bs6", "bs7", "bs8", "bs11", "bs12", "bs-tbs", "bs fuji", "bs asahi",
-            "wowow", "mbs", "ytv", "ktv", "abc tv", "tokai", "chubu", "kansai", "kyushu", "hokkaido",
-            "japan", "japanese", "nhật", ".jp/", ".jp:", "jodx", "joax", "jocx", "jorx", "joex", "jotx", "animax", "at-x"
+        // 4. Từ khóa kênh Nhật Bản (chỉ kiểm tra trên tên kênh và dùng ranh giới từ cho mã ngắn)
+        val japanExactWords = listOf(
+            "nhk", "ntv", "fuji", "tbs", "asahi", "wowow", "mbs", "ytv", "ktv",
+            "bs1", "bs2", "bs4", "bs5", "bs6", "bs7", "bs8", "bs11", "bs12",
+            "jodx", "joax", "jocx", "jorx", "joex", "jotx", "animax", "at-x"
         )
-        if (japanKeywords.any { fullSource.contains(it) }) return "Nhật Bản"
+        val japanContains = listOf(
+            "nippon", "tv tokyo", "tokyo mx", "bs-tbs", "bs fuji", "bs asahi",
+            "abc tv", "tokai", "chubu", "kansai", "kyushu", "hokkaido", "japan", "japanese"
+        )
+        if (japanContains.any { nameLower.contains(it) } ||
+            japanExactWords.any {
+                Regex("""\b${Regex.escape(it)}\b""", RegexOption.IGNORE_CASE).containsMatchIn(nameLower)
+            }
+        ) return "Japan"
 
         val franceKeywords = listOf("france 24", "france24", "bfm", "cnews", "m6", "tf1", "canal+", "gulli", "lci", "equipe", "arte")
-        if (franceKeywords.any { nameAndGroup.contains(it) }) return "Pháp"
+        if (franceKeywords.any { nameAndGroup.contains(it) }) return "France"
 
-        val taiwanKeywords = listOf("taiwan", "ttv", "ctv", "cts", "ftv", "pts", "đài loan", "ebc", "set ")
-        if (taiwanKeywords.any { nameAndGroup.contains(it) }) return "Đài Loan"
+        val taiwanKeywords = listOf("taiwan", "ttv", "ctv", "cts", "ftv", "pts", "ebc")
+        if (taiwanKeywords.any { nameAndGroup.contains(it) }) return "Taiwan"
 
-        val hkKeywords = listOf("hong kong", "tvb", "rthk", "viu", "hoy", "hồng kông")
-        if (hkKeywords.any { nameAndGroup.contains(it) }) return "Hồng Kông"
+        val hkKeywords = listOf("hong kong", "tvb", "rthk", "viu", "hoy")
+        if (hkKeywords.any { nameAndGroup.contains(it) }) return "Hong Kong"
 
-        val chinaKeywords = listOf(
-            "cctv", "cgtn", "hunan", "zhejiang", "jiangsu", "dragon tv", "phoenix", "china", "chinese", "trung quốc"
-        )
-        if (chinaKeywords.any { nameAndGroup.contains(it) }) return "Trung Quốc"
-
-        val thaiKeywords = listOf("thailand", "thai", "ch3", "ch7", "thairath", "mcot", "pptv", "thái lan")
-        if (thaiKeywords.any { nameAndGroup.contains(it) }) return "Thái Lan"
+        val thaiKeywords = listOf("thailand", "thai", "ch3", "ch7", "thairath", "mcot", "pptv")
+        if (thaiKeywords.any { nameAndGroup.contains(it) }) return "Thailand"
 
         return when {
-            listOf("sport", "thể thao", "football", "soccer", "espn", "fox sports", "bein").any { nameAndGroup.contains(it) } -> "Thể thao"
-            listOf("news", "tin tức", "cnn", "bbc", "cnbc", "bloomberg", "al jazeera").any { nameAndGroup.contains(it) } -> "Tin tức"
-            listOf("movie", "film", "phim", "cinema", "hbo", "cinemax", "axn").any { nameAndGroup.contains(it) } -> "Phim truyện"
-            else -> "Quốc tế"
+            listOf("sport", "football", "soccer", "espn", "fox sports", "bein").any { nameAndGroup.contains(it) } -> "Sports"
+            listOf("news", "cnn", "bbc", "cnbc", "bloomberg", "al jazeera").any { nameAndGroup.contains(it) } -> "News"
+            listOf("movie", "film", "cinema", "hbo", "cinemax", "axn").any { nameAndGroup.contains(it) } -> "Movies"
+            else -> "International"
         }
     }
 }
