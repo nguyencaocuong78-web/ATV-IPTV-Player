@@ -1,7 +1,7 @@
 #EXTM3U
 
-#EXTINF:-1 group-title="🇻🇳| VTV" tvg-logo="https://i.imgur.com/nfkmvAY.png",VTV1#
-#https://livesct.vtvprime.vn/Live_DASHDRM1/VTV1_HD/manifest.mpd#
+#EXTINF:-1 group-title="🇻🇳| VTV" tvg-logo="https://i.imgur.com/nfkmvAY.png",VTV1
+#https://livesct.vtvprime.vn/Live_DASHDRM1/VTV1_HD/manifest.mpd
 
 
 #EXTINF:-1 group-title="🇻🇳| VTV" tvg-logo="https://i.imgur.com/BVwi3K3.png",VTV2
@@ -45,7 +45,7 @@ https://cdn-uw2-prod.tsv2.amagi.tv/linear/amg01287-rakutentvjapan-news4-cmaf-rak
 https://cdn-uw2-prod.tsv2.amagi.tv/linear/amg01287-rakutentvjapan-news5-cmaf-rakutenjp/playlist.m3u8
 #EXTINF:-1 tvg-id="" tvg-country="JP" tvg-language="jpn" group-title="🇯🇵| Japan",NHK
 https://nhk3.mov3.co/hls/nhk.m3u8
-#EXTINF:-1 tvg-id="" tvg-country="JP" tvg-language="jpn" group-title="🇯🇵| Japan",
+#EXTINF:-1 tvg-id="" tvg-country="JP" tvg-language="jpn" group-title="🇯🇵| Japan",XXX
 https://tv-stream-test.daydreamer-json.cc/stream/bd2dd29080c36c9b01338d329156febe/master.m3u8
 #EXTINF:-1 tvg-id="" tvg-name="NHKGeneralTV.jp@JOJGDTV" tvg-logo="https://i.imgur.com/fAZ2BEZ.png" tvg-country="JP" tvg-language="jpn" group-title="🇯🇵| Japan",NHK General TV JOJG-DTV (1080i)
 https://tv-stream-test.daydreamer-json.cc/fe8bf835820fb530467f75a9cb761504/master.m3u8
@@ -138,7 +138,7 @@ http://183.11.239.36:808/hls/169/index.m3u8
 http://39.165.39.49:85/tsfile/live/1130_1.m3u8?key=txiptv&playlive=0&authid=0
 #EXTINF:-1 group-title="🇨🇳| 中国",江苏卫视
 http://204.12.221.218:8181/3m1080p/jsws.m3u8
-#EXTINF:-1 group-title="香港",凤凰电影
+#EXTINF:-1 group-title="🇨🇳| 中国",凤凰电影
 http://221.7.175.154:8445/tsfile/live/1022_1.m3u8?key=txiptv&playlive=1&authid=0
 #EXTINF:-1 group-title="🇨🇳| 中国",TVBS 新闻台
 http://61.221.215.25:8800/hls/9/index.m3u8
