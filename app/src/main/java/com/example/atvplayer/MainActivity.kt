@@ -87,6 +87,7 @@ class MainActivity : AppCompatActivity() {
     private var currentChannelIndex = 0
     private var activeChannel: Channel? = null
     private var isChineseLang = false
+    private var isUpdatingTabSelection = false
 
     private val favoriteUrls = mutableSetOf<String>()
     private val numberBuffer = StringBuilder()
@@ -506,6 +507,7 @@ class MainActivity : AppCompatActivity() {
                     (6 * density).toInt()
                 )
                 setOnFocusChangeListener { v, hasFocus ->
+                    if (isUpdatingTabSelection) return@setOnFocusChangeListener
                     val focusedIdx = v.tag as? Int ?: return@setOnFocusChangeListener
                     applySingleTabStyle(this, focusedIdx == currentTabIndex, hasFocus)
                     if (hasFocus && focusedIdx != currentTabIndex) {
@@ -557,32 +559,38 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun selectTabByIndex(index: Int, requestFocusOnTab: Boolean = false) {
-        if (tabKeys.isEmpty()) return
-        currentTabIndex = ((index % tabKeys.size) + tabKeys.size) % tabKeys.size
-        val selectedKey = tabKeys[currentTabIndex]
+        if (tabKeys.isEmpty() || groupContainer.childCount == 0 || isUpdatingTabSelection) return
+        isUpdatingTabSelection = true
+        try {
+            val size = tabKeys.size
+            currentTabIndex = ((index % size) + size) % size
+            val selectedKey = tabKeys[currentTabIndex]
 
-        applyTabHighlight()
+            applyTabHighlight()
 
-        val selectedChild = groupContainer.getChildAt(currentTabIndex)
-        if (selectedChild != null && groupContainer.parent is HorizontalScrollView) {
-            val hScroll = groupContainer.parent as HorizontalScrollView
-            hScroll.post {
-                val targetScrollX = (selectedChild.left - 48).coerceAtLeast(0)
-                hScroll.smoothScrollTo(targetScrollX, 0)
-                if (requestFocusOnTab && !selectedChild.hasFocus()) {
-                    selectedChild.requestFocus()
+            val selectedChild = groupContainer.getChildAt(currentTabIndex)
+            val parentScroll = groupContainer.parent
+            if (selectedChild != null && parentScroll is HorizontalScrollView) {
+                parentScroll.post {
+                    val targetScrollX = (selectedChild.left - 48).coerceAtLeast(0)
+                    parentScroll.smoothScrollTo(targetScrollX, 0)
+                    if (requestFocusOnTab && leftDrawer.visibility == View.VISIBLE && !selectedChild.hasFocus()) {
+                        selectedChild.requestFocus()
+                    }
                 }
             }
-        }
 
-        displayedChannels = when (selectedKey) {
-            "ALL" -> allChannels
-            "FAV" -> allChannels.filter { favoriteUrls.contains(it.url) }
-            else -> allChannels.filter { it.group.trim() == selectedKey }
-        }
-        adapter.updateData(displayedChannels, activeChannel?.url, currentSignalBars, isChineseLang)
-        if (displayedChannels.isNotEmpty()) {
-            rvChannels.scrollToPosition(0)
+            displayedChannels = when (selectedKey) {
+                "ALL" -> allChannels
+                "FAV" -> allChannels.filter { favoriteUrls.contains(it.url) }
+                else -> allChannels.filter { it.group.trim() == selectedKey }
+            }
+            adapter.updateData(displayedChannels, activeChannel?.url, currentSignalBars, isChineseLang)
+            if (displayedChannels.isNotEmpty()) {
+                rvChannels.scrollToPosition(0)
+            }
+        } finally {
+            isUpdatingTabSelection = false
         }
     }
 
@@ -704,6 +712,10 @@ class MainActivity : AppCompatActivity() {
                     selectTabByIndex(currentTabIndex + 1, requestFocusOnTab = true)
                     return true
                 }
+                if (keyCode == KeyEvent.KEYCODE_BACK) {
+                    hideAllMenus()
+                    return true
+                }
             }
 
             if (leftDrawer.visibility == View.GONE && bottomOverlay.visibility == View.GONE) {
@@ -726,10 +738,9 @@ class MainActivity : AppCompatActivity() {
                     switchChannelByOffset(1)
                     return true
                 }
-            }
-
-            if (keyCode == KeyEvent.KEYCODE_BACK) {
-                return handleDoubleBackToExit()
+                if (keyCode == KeyEvent.KEYCODE_BACK) {
+                    return handleDoubleBackToExit()
+                }
             }
         }
         return super.dispatchKeyEvent(event)
