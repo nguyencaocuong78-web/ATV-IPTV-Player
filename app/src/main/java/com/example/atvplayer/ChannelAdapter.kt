@@ -104,7 +104,7 @@ class ChannelAdapter(
             if (isPlaying) Color.parseColor("#80D8FF") else Color.WHITE
         )
         holder.tvNumber.setTextColor(
-            if (isPlaying) Color.parseColor("#80D8FF") else Color.E0F7FA
+            if (isPlaying) Color.parseColor("#80D8FF") else Color.parseColor("#E0F7FA")
         )
 
         holder.itemView.setOnClickListener { onItemClick(channel) }
@@ -120,9 +120,6 @@ class ChannelAdapter(
         val tvGroupTag: TextView = itemView.findViewById(R.id.tvGroupTag)
     }
 }
-
-private val Int.Companion.E0F7FA: Int
-    get() = Color.parseColor("#E0F7FA")
 
 object GroupLocalization {
     private val enToZhMap = mapOf(
