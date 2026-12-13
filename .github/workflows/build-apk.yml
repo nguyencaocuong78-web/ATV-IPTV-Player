@@ -5,6 +5,13 @@ on:
     branches: [ "main" ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
+concurrency:
+  group: main-branch-build
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -12,6 +19,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up JDK 17 (Temurin)
         uses: actions/setup-java@v4
@@ -34,6 +43,26 @@ jobs:
 
       - name: Build Debug APK
         run: ./gradlew assembleDebug --stacktrace --no-daemon
+
+      - name: Update README and push safely
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          TIME=$(TZ='Asia/Ho_Chi_Minh' date '+%Y-%m-%d %H:%M:%S')
+          SHORT_SHA=$(git rev-parse --short HEAD)
+
+          echo "- Last build: $TIME ($SHORT_SHA)" >> README.md
+
+          if git diff --quiet README.md; then
+            echo "No changes to README.md"
+            exit 0
+          fi
+
+          git add README.md
+          git commit -m "docs: tự động cập nhật README.md sau build ${SHORT_SHA} [skip ci]"
+          git pull --rebase -X theirs origin main || git rebase --abort
+          git push origin main
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
