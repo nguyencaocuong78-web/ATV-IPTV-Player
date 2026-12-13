@@ -27,8 +27,7 @@
 #EXTINF:-1 group-title="🇻🇳| VTV" tvg-logo="https://raw.githubusercontent.com/ntd249/logochannel/refs/heads/main/VTV10.png",VTV10
 
 # --------------------- JAPAN-------------------#
-#EXTINF:-1 tvg-id="" tvg-name="NHK WORLD-JAPAN" tvg-logo="https://i.imgur.com/Mhw1Ihk.png" tvg-country="JP" tvg-language="eng" group-title="🇯🇵| Japan",NHK WORLD-JAPAN
-https://masterpl.hls.nhkworld.jp/hls/w/live/smarttv.m3u8
+
 #EXTINF:-1 tvg-id="" tvg-name="CGNTV Japan" tvg-logo="https://i.imgur.com/5LNZeVq.png" tvg-country="JP" tvg-language="jpn" group-title="🇯🇵| Japan",CGNTV Japan
 #EXTVLCOPT:http-referrer=http://japan.cgntv.net/HD_player_jp.html
 https://d2p4mrcwl6ly4.cloudfront.net/out/v1/8d50f69fdbbf411a8d302743e4263716/CGNWebLiveJP.m3u8
@@ -158,9 +157,9 @@ http://38.64.72.148/hls/modn/list/4013/chunklist0.m3u8
 
 # -----------------South Korea-------------------------#
 
-#EXTINF:-1 tvg-id="ABN.kr" tvg-country="KR" tvg-language="kor" tvg-logo="https://www.abn.co.kr/resources/images/logo.png" group-title="🇰🇷 South Korea",ABN
+#EXTINF:-1 tvg-id="ABN.kr" tvg-country="KR" tvg-language="kor" tvg-logo="https://www.abn.co.kr/resources/images/logo.png" group-title="🇰🇷|South Korea",ABN
 https://vod2.abn.co.kr/IPHONE/abn.m3u8
-#EXTINF:-1 tvg-id="ArirangTV.kr" tvg-country="KR" tvg-language="kor" tvg-logo="https://i.imgur.com/Asu5pE9.png" group-title="🇰🇷 South Korea",Arirang TV
+#EXTINF:-1 tvg-id="ArirangTV.kr" tvg-country="KR" tvg-language="kor" tvg-logo="https://i.imgur.com/Asu5pE9.png" group-title="🇰🇷|South Korea",Arirang TV
 http://amdlive-ch01.ctnd.com.edgesuite.net/arirang_1ch/smil:arirang_1ch.smil/playlist.m3u8
 #EXTINF:-1 tvg-id="BTNTV.kr" tvg-country="KR" tvg-language="kor" tvg-logo="https://i.imgur.com/sOoS7RQ.png" group-title="🇰🇷 South Korea",BTN TV
 https://btn.nowcdn.co.kr/btn/btnlive2m/playlist.m3u8
@@ -192,10 +191,13 @@ https://kbsworld-ott.akamaized.net/hls/live/2002341/kbsworld/master.m3u8
 https://hlive.ktv.go.kr/live/klive_h.stream/playlist.m3u8
 #EXTINF:-1 tvg-id="OUN.kr" tvg-country="KR" tvg-language="kor" tvg-logo="https://i.imgur.com/7s6JtcU.png" group-title="🇰🇷| South Korea",OUN
 https://live.knou.ac.kr/knou1/live1/playlist.m3u8
+#EXTINF:-1 tvg-id="TBSTV.kr" tvg-country="KR" tvg-language="kor" tvg-logo="https://i.imgur.com/iOnWS6V.png" group-title="🇰🇷| South Korea",TBS TV
+https://cdntv.tbs.seoul.kr/tbs/tbs_tv_web.smil/playlist.m3u8
+#EXTINF:-1 tvg-id="UBCUlsan.kr" tvg-country="KR" tvg-language="kor" tvg-logo="https://i.imgur.com/BBCoqIf.png" group-title="🇰🇷| South Korea",UBC Ulsan
+http://59.23.231.102:1935/live/UBCstream/playlist.m3u8
 
+#-------------------------India-----------------------------#
 
-#PLAYLIST: India - active HLS channels with logos
-#COMMENT: Channel streams sourced from a weekly health-checked public playlist. Valid HLS manifest does not guarantee playback from Vietnam.
 #EXTINF:-1 tvg-id="Aastha.in@SD" tvg-country="IN" tvg-logo="https://i.imgur.com/IqgrV92.png" group-title="India",Aastha
 https://cdn.pishow.tv/ott/live/1454/master.m3u8
 #EXTINF:-1 tvg-id="AasthaBhajan.in@SD" tvg-country="IN" tvg-logo="https://dtil.tmsimg.com/assets/s142514_ld_h15_aa.png?lock=720x540" group-title="India",Aastha Bhajan
@@ -275,16 +277,7 @@ https://d393sxaxig6bax.cloudfront.net/out/v1/589cf2cf44bf42bb941e817a2240d62e/in
 #EXTINF:-1 tvg-id="ShubhTV.in@SD" tvg-country="IN" tvg-logo="https://xstreamcp-assets-msp.streamready.in/assets/LIVETV/LIVECHANNEL/LIVETV_LIVETVCHANNEL_SHUBH_TV/images/LOGO_HD/image.png" group-title="India",Shubh TV
 https://d2g1vdc6ozl2o8.cloudfront.net/out/v1/0a0dc7d7911b4fddbb4dfc963fdd4b9e/index.m3u8
 
-
-
-#EXTINF:-1 tvg-id="TBSTV.kr" tvg-country="KR" tvg-language="kor" tvg-logo="https://i.imgur.com/iOnWS6V.png" group-title="🇰🇷| South Korea",TBS TV
-https://cdntv.tbs.seoul.kr/tbs/tbs_tv_web.smil/playlist.m3u8
-#EXTINF:-1 tvg-id="UBCUlsan.kr" tvg-country="KR" tvg-language="kor" tvg-logo="https://i.imgur.com/BBCoqIf.png" group-title="🇰🇷| South Korea",UBC Ulsan
-http://59.23.231.102:1935/live/UBCstream/playlist.m3u8
-
-
-
-#-------------------------------- KÊNH QUỐC TẾ TỔNG HỢP ------------------------#
+#-------------------------------- KÊNH QUỐC TẾ TỔNG HỢP ------------------------
 
 #EXTINF:-1 tvg-id="france24eng" group-title="International" tvg-logo="https://i.postimg.cc/1zzppZKc/France-24-logo-(2013)-svg.png", France 24
 https://live.france24.com/hls/live/2037218/F24_EN_HI_HLS/master_5000.m3u8
@@ -292,16 +285,22 @@ https://live.france24.com/hls/live/2037218/F24_EN_HI_HLS/master_5000.m3u8
 https://ott.tv5monde.com/Content/HLS/Live/channel(info)/variant.m3u8
 #EXTINF:-1 tvg-id="dw" group-title="International" tvg-logo="https://img-zlr1.tv360.vn/image1/2022/05/10/15/1652170991466/3334568ab702_480_270.png", DW - Deutsche Welle
 https://dwamdstream104.akamaized.net/hls/live/2015530/dwstream104/index.m3u8
-#EXTINF:-1 tvg-id="cnbc" group-title="International" tvg-logo="https://img-zlr1.tv360.vn/image1/2026/03/29/23/1774802901669/9a839f2886f1_480_270.png", CNBC
-https://live.fptplay53.net/fnxhd1/cnbchd_vhls.smil/chunklist_b5000000.m3u8
+##EXTINF:-1 tvg-id="cnbc" group-title="International" tvg-logo="https://img-zlr1.tv360.vn/image1/2026/03/29/23/1774802901669/9a839f2886f1_480_270.png", CNBC
+#https://live.fptplay53.net/fnxhd1/cnbchd_vhls.smil/chunklist_b5000000.m3u8
 #EXTINF:-1 tvg-id="" group-title="International" tvg-logo="https://img-zlr1.tv360.vn/image1/2020_09_23/1600823240223/dc739d55a0f5_480_270.png", NHK World
 https://freem3u.xyz/api/live/play.m3u8?vid=106
-#EXTINF:-1 tvg-id="kbsworld" group-title="International" tvg-logo="https://i.postimg.cc/PJHJQWjj/KBS-World-(2009)-svg.png", KBS World
-https://live.fptplay53.net/epzhd2/kbs_vhls.smil/chunklist_b5000000.m3u8
-#EXTINF:-1 tvg-id="cna" group-title="International" tvg-logo="https://freem3u.xyz/static/images/global/cna.png", Channel News Asia
-https://live.fptplay53.net/fnxhd2/newsasia_hls.smil/chunklist_b2500000.m3u8
-#EXTINF:-1 tvg-id="hgtv" group-title="International" tvg-logo="https://img-zlr1.tv360.vn/image1/2020_09_23/1600822040158/9eca53663279_480_270.png", HGTV
-https://liveh34.vtvprime.vn/hls/HGTV/03.m3u8
+
+#EXTINF:-1 tvg-logo="https://i.imgur.com/Mhw1Ihk.png" tvg-country="JP" tvg-language="eng" group-title="International",NHK WORLD-JAPAN#
+#https://masterpl.hls.nhkworld.jp/hls/w/live/smarttv.m3u8#
+
+#EXTINF:-1 tvg-id="kbsworld" group-title="International" tvg-logo="https://i.postimg.cc/PJHJQWjj/KBS-World-(2009)-svg.png", KBS World#
+#https://live.fptplay53.net/epzhd2/kbs_vhls.smil/chunklist_b5000000.m3u8#
+
+#EXTINF:-1 tvg-id="cna" group-title="International" tvg-logo="https://freem3u.xyz/static/images/global/cna.png", Channel News Asia#
+#https://live.fptplay53.net/fnxhd2/newsasia_hls.smil/chunklist_b2500000.m3u8#
+
+##EXTINF:-1 tvg-id="hgtv" group-title="International" tvg-logo="https://img-zlr1.tv360.vn/image1/2020_09_23/1600822040158/9eca53663279_480_270.png", HGTV
+#https://liveh34.vtvprime.vn/hls/HGTV/03.m3u8
 
 
 
