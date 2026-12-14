@@ -219,20 +219,15 @@ class MainActivity : AppCompatActivity() {
             .setCancelable(true)
             .create()
 
-        btnKeep.setOnClickListener {
-            dialog.dismiss()
-        }
-
+        btnKeep.setOnClickListener { dialog.dismiss() }
         btnExit.setOnClickListener {
             dialog.dismiss()
             finishAffinity()
         }
-
         dialog.setOnShowListener {
             dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
             btnKeep.requestFocus()
         }
-
         dialog.show()
     }
 
@@ -272,6 +267,7 @@ class MainActivity : AppCompatActivity() {
         }
         rvChannels.isFocusable = true
         rvChannels.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
+        rvChannels.itemAnimator = null
 
         val parentOfGroup = groupContainer.parent
         if (parentOfGroup is LinearLayout && groupContainer.parent !is HorizontalScrollView) {
@@ -293,9 +289,9 @@ class MainActivity : AppCompatActivity() {
         }
 
         rvChannels.layoutManager = LinearLayoutManager(this)
-        rvChannels.setItemViewCacheSize(16)
+        rvChannels.setItemViewCacheSize(20)
         adapter = ChannelAdapter(emptyList(), isChineseLang) { channel ->
-            playChannel(channel)
+            playChannel(channel, keepCurrentTab = true)
             hideAllMenus()
         }
         rvChannels.adapter = adapter
@@ -394,9 +390,10 @@ class MainActivity : AppCompatActivity() {
 
         player.addListener(object : Player.Listener {
             override fun onPlayerError(error: PlaybackException) {
+                if (isFinishing || isDestroyed) return
                 Toast.makeText(
                     this@MainActivity,
-                    "Playback error (${error.errorCodeName}): ${error.message ?: ""}",
+                    "Playback error (${error.errorCodeName}): ${error.cause?.message ?: error.message ?: ""}",
                     Toast.LENGTH_LONG
                 ).show()
             }
@@ -457,19 +454,45 @@ class MainActivity : AppCompatActivity() {
     private fun buildClearKeyJson(licenseKey: String): ByteArray? {
         val parts = licenseKey.split(":")
         if (parts.size != 2) return null
-        val kidB64 = hexToBase64Url(parts[0])
-        val keyB64 = hexToBase64Url(parts[1])
-        val json = """{"keys":[{"kty":"oct","k":"$keyB64","kid":"$kidB64"}],"type":"temporary"}"""
-        return json.toByteArray(Charsets.UTF_8)
+        val kidHex = parts[0].trim()
+        val keyHex = parts[1].trim()
+        if (kidHex.length != 32 || keyHex.length != 32) return null
+        return try {
+            val kidB64 = hexToBase64Url(kidHex)
+            val keyB64 = hexToBase64Url(keyHex)
+            """{"keys":[{"kty":"oct","k":"$keyB64","kid":"$kidB64"}],"type":"temporary"}"""
+                .toByteArray(Charsets.UTF_8)
+        } catch (_: Exception) {
+            null
+        }
     }
 
     private fun buildMediaSourceForChannel(channel: Channel) = run {
+        val headers = mutableMapOf<String, String>()
+        if (channel.referrer.isNotBlank()) {
+            headers["Referer"] = channel.referrer
+        }
+
         val httpFactory = DefaultHttpDataSource.Factory()
-            .setUserAgent(channel.userAgent.ifBlank { "Dalvik/2.1.0 (Linux; U; Android 14)" })
+            .setUserAgent(
+                channel.userAgent.ifBlank {
+                    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+                }
+            )
+            .setConnectTimeoutMs(15_000)
+            .setReadTimeoutMs(20_000)
             .setAllowCrossProtocolRedirects(true)
+            .apply {
+                if (headers.isNotEmpty()) {
+                    setDefaultRequestProperties(headers)
+                }
+            }
 
         val mediaSourceFactory = DefaultMediaSourceFactory(httpFactory)
-        val keyJsonBytes = if (channel.licenseType.equals("clearkey", ignoreCase = true) && channel.licenseKey.isNotBlank()) {
+        val keyJsonBytes = if (
+            channel.licenseType.equals("clearkey", ignoreCase = true) &&
+            channel.licenseKey.isNotBlank()
+        ) {
             buildClearKeyJson(channel.licenseKey)
         } else {
             null
@@ -531,7 +554,7 @@ class MainActivity : AppCompatActivity() {
         lifecycleScope.launch {
             try {
                 val list = M3uParser.fetchAndParse(url)
-                if (list.isNotEmpty()) {
+                if (list.isNotEmpty() && !isFinishing && !isDestroyed) {
                     allChannels = list
                     buildGroupTabs()
                     selectTabByIndex(0, requestFocusOnTab = false)
@@ -544,11 +567,13 @@ class MainActivity : AppCompatActivity() {
                         ?: allChannels.find { it.number == lastNumber }
                         ?: allChannels.first()
 
-                    playChannel(channelToResume)
+                    playChannel(channelToResume, keepCurrentTab = true)
                     hideAllMenus()
                 }
             } catch (e: Exception) {
-                Toast.makeText(this@MainActivity, "M3U error: ${e.message}", Toast.LENGTH_LONG).show()
+                if (!isFinishing && !isDestroyed) {
+                    Toast.makeText(this@MainActivity, "M3U error: ${e.message}", Toast.LENGTH_LONG).show()
+                }
             }
         }
     }
@@ -683,6 +708,16 @@ class MainActivity : AppCompatActivity() {
 
             applyTabHighlight()
 
+            displayedChannels = when (selectedKey) {
+                "ALL" -> allChannels
+                "FAV" -> allChannels.filter { favoriteUrls.contains(it.url) }
+                else -> allChannels.filter { it.group.trim() == selectedKey }
+            }
+            adapter.updateData(displayedChannels, activeChannel?.url, currentSignalBars, isChineseLang)
+            if (displayedChannels.isNotEmpty()) {
+                rvChannels.scrollToPosition(0)
+            }
+
             val selectedChild = groupContainer.getChildAt(currentTabIndex)
             val parentScroll = groupContainer.parent
             if (selectedChild != null && parentScroll is HorizontalScrollView) {
@@ -695,16 +730,6 @@ class MainActivity : AppCompatActivity() {
                         }
                     }
                 }
-            }
-
-            displayedChannels = when (selectedKey) {
-                "ALL" -> allChannels
-                "FAV" -> allChannels.filter { favoriteUrls.contains(it.url) }
-                else -> allChannels.filter { it.group.trim() == selectedKey }
-            }
-            adapter.updateData(displayedChannels, activeChannel?.url, currentSignalBars, isChineseLang)
-            if (displayedChannels.isNotEmpty()) {
-                rvChannels.scrollToPosition(0)
             }
         } catch (_: Exception) {
         } finally {
@@ -743,10 +768,23 @@ class MainActivity : AppCompatActivity() {
         refreshStreamQualityLabel()
     }
 
-    private fun playChannel(channel: Channel) {
+    private fun playChannel(channel: Channel, keepCurrentTab: Boolean = false) {
         try {
             activeChannel = channel
-            currentChannelIndex = allChannels.indexOfFirst { it.number == channel.number }.coerceAtLeast(0)
+            val dispIdx = displayedChannels.indexOfFirst { it.url == channel.url }
+            currentChannelIndex = if (dispIdx >= 0) {
+                dispIdx
+            } else {
+                allChannels.indexOfFirst { it.number == channel.number }.coerceAtLeast(0)
+            }
+
+            if (!keepCurrentTab && tabKeys.isNotEmpty()) {
+                val matchedTab = tabKeys.indexOfFirst { it == channel.group.trim() }
+                if (matchedTab >= 0) {
+                    currentTabIndex = matchedTab
+                }
+            }
+
             currentResolutionText = ""
             currentBitrateText = ""
             currentSignalBars = 2
@@ -772,9 +810,11 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun switchChannelByOffset(offset: Int) {
-        if (allChannels.isEmpty()) return
-        val newIndex = ((currentChannelIndex + offset) % allChannels.size + allChannels.size) % allChannels.size
-        playChannel(allChannels[newIndex])
+        val list = if (displayedChannels.isNotEmpty()) displayedChannels else allChannels
+        if (list.isEmpty()) return
+        val safeBase = currentChannelIndex.coerceIn(0, list.size - 1)
+        val newIndex = ((safeBase + offset) % list.size + list.size) % list.size
+        playChannel(list[newIndex], keepCurrentTab = true)
     }
 
     private fun hideAllMenus() {
@@ -887,16 +927,35 @@ class MainActivity : AppCompatActivity() {
         cancelBottomOverlayTimer()
         bottomOverlay.visibility = View.GONE
         leftDrawer.visibility = View.VISIBLE
+
+        if (tabKeys.isNotEmpty() && activeChannel != null) {
+            val currentTabKey = tabKeys.getOrElse(currentTabIndex) { "ALL" }
+            if (currentTabKey != "ALL" && currentTabKey != "FAV") {
+                val activeGroup = activeChannel?.group?.trim().orEmpty()
+                if (activeGroup.isNotEmpty() && activeGroup != currentTabKey) {
+                    val matchedTab = tabKeys.indexOfFirst { it == activeGroup }
+                    if (matchedTab >= 0) {
+                        currentTabIndex = matchedTab
+                        applyTabHighlight()
+                        displayedChannels = allChannels.filter { it.group.trim() == activeGroup }
+                        adapter.updateData(displayedChannels, activeChannel?.url, currentSignalBars, isChineseLang)
+                    }
+                }
+            }
+        }
+
         val posInDisplayed = displayedChannels.indexOfFirst { it.url == activeChannel?.url }
         val targetPos = if (posInDisplayed >= 0) posInDisplayed else 0
         if (displayedChannels.isNotEmpty()) {
             rvChannels.scrollToPosition(targetPos)
             rvChannels.post {
-                val holderView = rvChannels.findViewHolderForAdapterPosition(targetPos)?.itemView
-                if (holderView != null) {
-                    holderView.requestFocus()
-                } else {
-                    rvChannels.requestFocus()
+                if (!isFinishing && !isDestroyed && leftDrawer.visibility == View.VISIBLE) {
+                    val holderView = rvChannels.findViewHolderForAdapterPosition(targetPos)?.itemView
+                    if (holderView != null) {
+                        holderView.requestFocus()
+                    } else {
+                        rvChannels.requestFocus()
+                    }
                 }
             }
         } else {
@@ -918,7 +977,7 @@ class MainActivity : AppCompatActivity() {
             if (targetNum != null) {
                 val found = allChannels.find { it.number == targetNum }
                 if (found != null) {
-                    playChannel(found)
+                    playChannel(found, keepCurrentTab = false)
                     hideAllMenus()
                 } else {
                     Toast.makeText(this, getString(R.string.channel_not_found), Toast.LENGTH_SHORT).show()
@@ -1262,6 +1321,8 @@ class MainActivity : AppCompatActivity() {
     override fun onDestroy() {
         super.onDestroy()
         cancelBottomOverlayTimer()
+        overlayHandler.removeCallbacksAndMessages(null)
+        numberHandler.removeCallbacksAndMessages(null)
         player.release()
     }
 }
