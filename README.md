@@ -251,3 +251,7 @@
 - Last build: 2026-12-13 22:58:09 (0ab92b9)
 - Last build: 2026-12-13 23:32:05 (f5e78c5)
 - Last build: 2026-12-13 23:42:23 (87a9138)
+
+### Build `ead1b53` — 2026-12-14 07:10:56 (GMT+7)
+- **Commit:** docs: tự động cập nhật README.md sau build 87a9138 [skip ci]  
+- **File thay đổi:** `README.md`
