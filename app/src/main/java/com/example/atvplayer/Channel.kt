@@ -8,6 +8,7 @@ data class Channel(
     val group: String = "General",
     val tvgId: String = "",
     val userAgent: String = "",
+    val referrer: String = "",
     val licenseType: String = "",
     val licenseKey: String = ""
 )
