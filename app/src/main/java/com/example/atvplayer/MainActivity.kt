@@ -755,7 +755,7 @@ class MainActivity : AppCompatActivity() {
         bottomOverlay.visibility = View.GONE
     }
 
-    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+   override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (event.action == KeyEvent.ACTION_DOWN) {
             val keyCode = event.keyCode
 
@@ -779,32 +779,53 @@ class MainActivity : AppCompatActivity() {
 
             if (leftDrawer.visibility == View.VISIBLE) {
                 val focused = currentFocus
-                if (focused is Button && focused.parent === groupContainer) {
-                    val focusedIdx = focused.tag as? Int ?: currentTabIndex
-                    if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER) {
-                        selectTabByIndex(focusedIdx, requestFocusOnTab = true)
-                        return true
-                    }
-                    if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN && displayedChannels.isNotEmpty()) {
-                        rvChannels.scrollToPosition(0)
-                        rvChannels.post {
-                            rvChannels.findViewHolderForAdapterPosition(0)?.itemView?.requestFocus()
-                                ?: rvChannels.requestFocus()
+                val focusInTabs = focused is Button && focused.parent === groupContainer
+
+                if (focusInTabs) {
+                    val focusedIdx = (focused.tag as? Int) ?: currentTabIndex
+                    when (keyCode) {
+                        KeyEvent.KEYCODE_DPAD_LEFT -> {
+                            selectTabByIndex(focusedIdx - 1, requestFocusOnTab = true)
+                            return true
                         }
-                        return true
+                        KeyEvent.KEYCODE_DPAD_RIGHT -> {
+                            selectTabByIndex(focusedIdx + 1, requestFocusOnTab = true)
+                            return true
+                        }
+                        KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> {
+                            selectTabByIndex(focusedIdx, requestFocusOnTab = true)
+                            return true
+                        }
+                        KeyEvent.KEYCODE_DPAD_DOWN -> {
+                            if (displayedChannels.isNotEmpty()) {
+                                rvChannels.scrollToPosition(0)
+                                rvChannels.post {
+                                    rvChannels.findViewHolderForAdapterPosition(0)?.itemView?.requestFocus()
+                                        ?: rvChannels.requestFocus()
+                                }
+                            }
+                            return true
+                        }
+                        KeyEvent.KEYCODE_BACK -> {
+                            hideAllMenus()
+                            return true
+                        }
                     }
-                }
-                if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT) {
-                    selectTabByIndex(currentTabIndex - 1, requestFocusOnTab = true)
                     return true
-                }
-                if (keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) {
-                    selectTabByIndex(currentTabIndex + 1, requestFocusOnTab = true)
-                    return true
-                }
-                if (keyCode == KeyEvent.KEYCODE_BACK) {
-                    hideAllMenus()
-                    return true
+                } else {
+                    when (keyCode) {
+                        KeyEvent.KEYCODE_DPAD_LEFT -> {
+                            focusCurrentTab()
+                            return true
+                        }
+                        KeyEvent.KEYCODE_DPAD_RIGHT -> {
+                            return true
+                        }
+                        KeyEvent.KEYCODE_BACK -> {
+                            hideAllMenus()
+                            return true
+                        }
+                    }
                 }
             }
 
@@ -834,6 +855,63 @@ class MainActivity : AppCompatActivity() {
             }
         }
         return super.dispatchKeyEvent(event)
+    }
+
+    private fun focusCurrentTab() {
+        try {
+            if (groupContainer.childCount == 0) return
+            val safeIdx = currentTabIndex.coerceIn(0, groupContainer.childCount - 1)
+            val tabView = groupContainer.getChildAt(safeIdx) ?: return
+            val parentScroll = groupContainer.parent
+            if (parentScroll is HorizontalScrollView) {
+                parentScroll.post {
+                    parentScroll.smoothScrollTo((tabView.left - 48).coerceAtLeast(0), 0)
+                    tabView.requestFocus()
+                }
+            } else {
+                tabView.requestFocus()
+            }
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun selectTabByIndex(index: Int, requestFocusOnTab: Boolean = false) {
+        if (tabKeys.isEmpty() || groupContainer.childCount == 0 || isUpdatingTabSelection) return
+        isUpdatingTabSelection = true
+        try {
+            val size = tabKeys.size
+            currentTabIndex = ((index % size) + size) % size
+            val selectedKey = tabKeys.getOrElse(currentTabIndex) { "ALL" }
+
+            applyTabHighlight()
+
+            val selectedChild = groupContainer.getChildAt(currentTabIndex)
+            val parentScroll = groupContainer.parent
+            if (selectedChild != null && parentScroll is HorizontalScrollView) {
+                parentScroll.post {
+                    if (!isFinishing && !isDestroyed && leftDrawer.visibility == View.VISIBLE) {
+                        val targetScrollX = (selectedChild.left - 48).coerceAtLeast(0)
+                        parentScroll.smoothScrollTo(targetScrollX, 0)
+                        if (requestFocusOnTab && !selectedChild.hasFocus()) {
+                            selectedChild.requestFocus()
+                        }
+                    }
+                }
+            }
+
+            displayedChannels = when (selectedKey) {
+                "ALL" -> allChannels
+                "FAV" -> allChannels.filter { favoriteUrls.contains(it.url) }
+                else -> allChannels.filter { it.group.trim() == selectedKey }
+            }
+            adapter.updateData(displayedChannels, activeChannel?.url, currentSignalBars, isChineseLang)
+            if (displayedChannels.isNotEmpty()) {
+                rvChannels.scrollToPosition(0)
+            }
+        } catch (_: Exception) {
+        } finally {
+            isUpdatingTabSelection = false
+        }
     }
 
     private fun openChannelDrawer() {
