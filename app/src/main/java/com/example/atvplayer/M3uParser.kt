@@ -129,6 +129,7 @@ object M3uParser {
                         group = pendingGroup,
                         tvgId = pendingTvgId,
                         userAgent = pendingUserAgent,
+                        referrer = pendingReferrer,
                         licenseType = pendingLicenseType,
                         licenseKey = pendingLicenseKey
                     )
