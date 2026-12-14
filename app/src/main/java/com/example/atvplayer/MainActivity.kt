@@ -648,13 +648,31 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun focusCurrentTab() {
+        try {
+            if (groupContainer.childCount == 0) return
+            val safeIdx = currentTabIndex.coerceIn(0, groupContainer.childCount - 1)
+            val tabView = groupContainer.getChildAt(safeIdx) ?: return
+            val parentScroll = groupContainer.parent
+            if (parentScroll is HorizontalScrollView) {
+                parentScroll.post {
+                    parentScroll.smoothScrollTo((tabView.left - 48).coerceAtLeast(0), 0)
+                    tabView.requestFocus()
+                }
+            } else {
+                tabView.requestFocus()
+            }
+        } catch (_: Exception) {
+        }
+    }
+
     private fun selectTabByIndex(index: Int, requestFocusOnTab: Boolean = false) {
         if (tabKeys.isEmpty() || groupContainer.childCount == 0 || isUpdatingTabSelection) return
         isUpdatingTabSelection = true
         try {
             val size = tabKeys.size
             currentTabIndex = ((index % size) + size) % size
-            val selectedKey = tabKeys[currentTabIndex]
+            val selectedKey = tabKeys.getOrElse(currentTabIndex) { "ALL" }
 
             applyTabHighlight()
 
@@ -662,10 +680,12 @@ class MainActivity : AppCompatActivity() {
             val parentScroll = groupContainer.parent
             if (selectedChild != null && parentScroll is HorizontalScrollView) {
                 parentScroll.post {
-                    val targetScrollX = (selectedChild.left - 48).coerceAtLeast(0)
-                    parentScroll.smoothScrollTo(targetScrollX, 0)
-                    if (requestFocusOnTab && leftDrawer.visibility == View.VISIBLE && !selectedChild.hasFocus()) {
-                        selectedChild.requestFocus()
+                    if (!isFinishing && !isDestroyed && leftDrawer.visibility == View.VISIBLE) {
+                        val targetScrollX = (selectedChild.left - 48).coerceAtLeast(0)
+                        parentScroll.smoothScrollTo(targetScrollX, 0)
+                        if (requestFocusOnTab && !selectedChild.hasFocus()) {
+                            selectedChild.requestFocus()
+                        }
                     }
                 }
             }
@@ -679,6 +699,7 @@ class MainActivity : AppCompatActivity() {
             if (displayedChannels.isNotEmpty()) {
                 rvChannels.scrollToPosition(0)
             }
+        } catch (_: Exception) {
         } finally {
             isUpdatingTabSelection = false
         }
@@ -755,7 +776,7 @@ class MainActivity : AppCompatActivity() {
         bottomOverlay.visibility = View.GONE
     }
 
-   override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (event.action == KeyEvent.ACTION_DOWN) {
             val keyCode = event.keyCode
 
@@ -855,63 +876,6 @@ class MainActivity : AppCompatActivity() {
             }
         }
         return super.dispatchKeyEvent(event)
-    }
-
-    private fun focusCurrentTab() {
-        try {
-            if (groupContainer.childCount == 0) return
-            val safeIdx = currentTabIndex.coerceIn(0, groupContainer.childCount - 1)
-            val tabView = groupContainer.getChildAt(safeIdx) ?: return
-            val parentScroll = groupContainer.parent
-            if (parentScroll is HorizontalScrollView) {
-                parentScroll.post {
-                    parentScroll.smoothScrollTo((tabView.left - 48).coerceAtLeast(0), 0)
-                    tabView.requestFocus()
-                }
-            } else {
-                tabView.requestFocus()
-            }
-        } catch (_: Exception) {
-        }
-    }
-
-    private fun selectTabByIndex(index: Int, requestFocusOnTab: Boolean = false) {
-        if (tabKeys.isEmpty() || groupContainer.childCount == 0 || isUpdatingTabSelection) return
-        isUpdatingTabSelection = true
-        try {
-            val size = tabKeys.size
-            currentTabIndex = ((index % size) + size) % size
-            val selectedKey = tabKeys.getOrElse(currentTabIndex) { "ALL" }
-
-            applyTabHighlight()
-
-            val selectedChild = groupContainer.getChildAt(currentTabIndex)
-            val parentScroll = groupContainer.parent
-            if (selectedChild != null && parentScroll is HorizontalScrollView) {
-                parentScroll.post {
-                    if (!isFinishing && !isDestroyed && leftDrawer.visibility == View.VISIBLE) {
-                        val targetScrollX = (selectedChild.left - 48).coerceAtLeast(0)
-                        parentScroll.smoothScrollTo(targetScrollX, 0)
-                        if (requestFocusOnTab && !selectedChild.hasFocus()) {
-                            selectedChild.requestFocus()
-                        }
-                    }
-                }
-            }
-
-            displayedChannels = when (selectedKey) {
-                "ALL" -> allChannels
-                "FAV" -> allChannels.filter { favoriteUrls.contains(it.url) }
-                else -> allChannels.filter { it.group.trim() == selectedKey }
-            }
-            adapter.updateData(displayedChannels, activeChannel?.url, currentSignalBars, isChineseLang)
-            if (displayedChannels.isNotEmpty()) {
-                rvChannels.scrollToPosition(0)
-            }
-        } catch (_: Exception) {
-        } finally {
-            isUpdatingTabSelection = false
-        }
     }
 
     private fun openChannelDrawer() {
