@@ -16,6 +16,7 @@ import android.os.Looper
 import android.provider.Settings
 import android.text.InputType
 import android.util.Base64
+import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
@@ -98,9 +99,6 @@ class MainActivity : AppCompatActivity() {
     private var currentBitrateText = ""
     private var currentSignalBars = 3
 
-    private var lastBackPressTime: Long = 0L
-    private val exitConfirmWindowMs = 2000L
-
     override fun onCreate(savedInstanceState: Bundle?) {
         applySavedLocale()
         super.onCreate(savedInstanceState)
@@ -118,32 +116,124 @@ class MainActivity : AppCompatActivity() {
     private fun setupBackHandler() {
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                handleDoubleBackToExit()
+                handleBackAction()
             }
         })
     }
 
-    private fun handleDoubleBackToExit(): Boolean {
+    private fun handleBackAction(): Boolean {
         if (leftDrawer.visibility == View.VISIBLE || bottomOverlay.visibility == View.VISIBLE) {
             hideAllMenus()
             return true
         }
-
-        val now = System.currentTimeMillis()
-        if (now - lastBackPressTime <= exitConfirmWindowMs) {
-            lastBackPressTime = 0L
-            finish()
-            return true
-        }
-
-        lastBackPressTime = now
-        val msg = if (isChineseLang) {
-            "再按一次返回键退出应用"
-        } else {
-            "Press Back again to exit"
-        }
-        Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+        showExitConfirmDialog()
         return true
+    }
+
+    private fun showExitConfirmDialog() {
+        if (isFinishing || isDestroyed) return
+
+        val titleText = if (isChineseLang) "是否退出应用？" else "Do you want to exit the app?"
+        val keepText = if (isChineseLang) "继续观看" else "Keep watching"
+        val exitText = if (isChineseLang) "退出应用" else "Exit the app"
+
+        val density = resources.displayMetrics.density
+        val pad = (24 * density).toInt()
+        val gap = (12 * density).toInt()
+        val radius = 10f * density
+
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(pad, pad, pad, pad)
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = 14f * density
+                setColor(Color.parseColor("#F2121926"))
+                setStroke((1.5f * density).toInt(), Color.parseColor("#55FFFFFF"))
+            }
+        }
+
+        val tvTitle = TextView(this).apply {
+            text = titleText
+            textSize = 20f
+            setTextColor(Color.WHITE)
+            paint.isFakeBoldText = true
+            gravity = Gravity.CENTER
+            setPadding(0, 0, 0, pad)
+        }
+
+        fun createActionButton(label: String, isPrimary: Boolean): Button {
+            return Button(this).apply {
+                text = label
+                textSize = 16f
+                isAllCaps = false
+                isFocusable = true
+                isFocusableInTouchMode = true
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    (50 * density).toInt()
+                )
+
+                fun renderState(focused: Boolean) {
+                    background = GradientDrawable().apply {
+                        shape = GradientDrawable.RECTANGLE
+                        cornerRadius = radius
+                        if (isPrimary) {
+                            setColor(if (focused) Color.parseColor("#FFF3EC") else Color.parseColor("#F5D6C6"))
+                            setStroke(
+                                ((if (focused) 3f else 1.5f) * density).toInt(),
+                                if (focused) Color.parseColor("#1E88E5") else Color.TRANSPARENT
+                            )
+                        } else {
+                            setColor(if (focused) Color.parseColor("#8A94A6") else Color.parseColor("#5F6775"))
+                            setStroke(
+                                ((if (focused) 3f else 1.5f) * density).toInt(),
+                                if (focused) Color.WHITE else Color.TRANSPARENT
+                            )
+                        }
+                    }
+                    setTextColor(if (isPrimary) Color.parseColor("#111827") else Color.WHITE)
+                    paint.isFakeBoldText = focused || isPrimary
+                }
+
+                renderState(false)
+                setOnFocusChangeListener { _, hasFocus ->
+                    renderState(hasFocus)
+                }
+            }
+        }
+
+        val btnKeep = createActionButton(keepText, isPrimary = true).apply {
+            layoutParams = (layoutParams as LinearLayout.LayoutParams).apply {
+                bottomMargin = gap
+            }
+        }
+        val btnExit = createActionButton(exitText, isPrimary = false)
+
+        container.addView(tvTitle)
+        container.addView(btnKeep)
+        container.addView(btnExit)
+
+        val dialog = AlertDialog.Builder(this)
+            .setView(container)
+            .setCancelable(true)
+            .create()
+
+        btnKeep.setOnClickListener {
+            dialog.dismiss()
+        }
+
+        btnExit.setOnClickListener {
+            dialog.dismiss()
+            finishAffinity()
+        }
+
+        dialog.setOnShowListener {
+            dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+            btnKeep.requestFocus()
+        }
+
+        dialog.show()
     }
 
     private fun getActiveM3uUrl(): String {
@@ -739,7 +829,7 @@ class MainActivity : AppCompatActivity() {
                     return true
                 }
                 if (keyCode == KeyEvent.KEYCODE_BACK) {
-                    return handleDoubleBackToExit()
+                    return handleBackAction()
                 }
             }
         }
