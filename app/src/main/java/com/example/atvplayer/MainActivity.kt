@@ -463,49 +463,54 @@ class MainActivity : AppCompatActivity() {
         return json.toByteArray(Charsets.UTF_8)
     }
 
-    private fun buildMediaSourceForChannel(channel: Channel) =
-        DefaultMediaSourceFactory(
-            DefaultHttpDataSource.Factory()
-                .setUserAgent(channel.userAgent.ifBlank { "Mozilla/5.0" })
-                .setAllowCrossProtocolRedirects(true)
-        ).apply {
-            if (channel.licenseType.equals("clearkey", ignoreCase = true) && channel.licenseKey.isNotBlank()) {
-                val keyJsonBytes = buildClearKeyJson(channel.licenseKey)
-                if (keyJsonBytes != null) {
-                    val callback = object : MediaDrmCallback {
-                        override fun executeProvisionRequest(
-                            uuid: UUID,
-                            request: ExoMediaDrm.ProvisionRequest
-                        ): ByteArray = ByteArray(0)
+    private fun buildMediaSourceForChannel(channel: Channel) = run {
+        val httpFactory = DefaultHttpDataSource.Factory()
+            .setUserAgent(channel.userAgent.ifBlank { "Dalvik/2.1.0 (Linux; U; Android 14)" })
+            .setAllowCrossProtocolRedirects(true)
 
-                        override fun executeKeyRequest(
-                            uuid: UUID,
-                            request: ExoMediaDrm.KeyRequest
-                        ): ByteArray = keyJsonBytes
-                    }
-                    val drmSessionManager = DefaultDrmSessionManager.Builder()
-                        .setUuidAndExoMediaDrmProvider(
-                            C.CLEARKEY_UUID,
-                            FrameworkMediaDrm.DEFAULT_PROVIDER
-                        )
-                        .build(callback)
-                    setDrmSessionManagerProvider(DrmSessionManagerProvider { drmSessionManager })
+        val mediaSourceFactory = DefaultMediaSourceFactory(httpFactory)
+        val keyJsonBytes = if (channel.licenseType.equals("clearkey", ignoreCase = true) && channel.licenseKey.isNotBlank()) {
+            buildClearKeyJson(channel.licenseKey)
+        } else {
+            null
+        }
+
+        if (keyJsonBytes != null) {
+            val callback = object : MediaDrmCallback {
+                override fun executeProvisionRequest(
+                    uuid: UUID,
+                    request: ExoMediaDrm.ProvisionRequest
+                ): ByteArray = ByteArray(0)
+
+                override fun executeKeyRequest(
+                    uuid: UUID,
+                    request: ExoMediaDrm.KeyRequest
+                ): ByteArray = keyJsonBytes
+            }
+            val drmSessionManager = DefaultDrmSessionManager.Builder()
+                .setUuidAndExoMediaDrmProvider(
+                    C.CLEARKEY_UUID,
+                    FrameworkMediaDrm.DEFAULT_PROVIDER
+                )
+                .build(callback)
+            mediaSourceFactory.setDrmSessionManagerProvider(DrmSessionManagerProvider { drmSessionManager })
+        }
+
+        val mediaItem = MediaItem.Builder()
+            .setUri(channel.url)
+            .apply {
+                if (keyJsonBytes != null) {
+                    setDrmConfiguration(
+                        MediaItem.DrmConfiguration.Builder(C.CLEARKEY_UUID)
+                            .setLicenseUri("https://clearkey.local/license")
+                            .build()
+                    )
                 }
             }
-        }.createMediaSource(
-            MediaItem.Builder()
-                .setUri(channel.url)
-                .apply {
-                    if (channel.licenseType.equals("clearkey", ignoreCase = true) && channel.licenseKey.isNotBlank()) {
-                        setDrmConfiguration(
-                            MediaItem.DrmConfiguration.Builder(C.CLEARKEY_UUID)
-                                .setLicenseUri("https://clearkey.local/license")
-                                .build()
-                        )
-                    }
-                }
-                .build()
-        )
+            .build()
+
+        mediaSourceFactory.createMediaSource(mediaItem)
+    }
 
     private fun refreshStreamQualityLabel() {
         val current = activeChannel ?: return
