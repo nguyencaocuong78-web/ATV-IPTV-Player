@@ -661,8 +661,10 @@ class MainActivity : AppCompatActivity() {
             val parentScroll = groupContainer.parent
             if (parentScroll is HorizontalScrollView) {
                 parentScroll.post {
-                    parentScroll.smoothScrollTo((tabView.left - 48).coerceAtLeast(0), 0)
-                    tabView.requestFocus()
+                    if (!isFinishing && !isDestroyed && leftDrawer.visibility == View.VISIBLE) {
+                        parentScroll.smoothScrollTo((tabView.left - 48).coerceAtLeast(0), 0)
+                        tabView.requestFocus()
+                    }
                 }
             } else {
                 tabView.requestFocus()
@@ -840,11 +842,9 @@ class MainActivity : AppCompatActivity() {
                     return true
                 } else {
                     when (keyCode) {
-                        KeyEvent.KEYCODE_DPAD_LEFT -> {
-                            focusCurrentTab()
-                            return true
-                        }
+                        KeyEvent.KEYCODE_DPAD_LEFT,
                         KeyEvent.KEYCODE_DPAD_RIGHT -> {
+                            focusCurrentTab()
                             return true
                         }
                         KeyEvent.KEYCODE_BACK -> {
