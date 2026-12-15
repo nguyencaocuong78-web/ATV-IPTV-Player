@@ -8,6 +8,7 @@ import android.widget.ImageView
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 import coil.load
+import coil.request.CachePolicy
 import coil.size.Scale
 import java.util.Locale
 
@@ -16,6 +17,10 @@ class ChannelAdapter(
     private var isChinese: Boolean = false,
     private val onItemClick: (Channel) -> Unit
 ) : RecyclerView.Adapter<ChannelAdapter.ChannelViewHolder>() {
+
+    companion object {
+        private const val PAYLOAD_PLAY_STATE = "payload_play_state"
+    }
 
     private var playingUrl: String? = null
     private var signalBars: Int = 3
@@ -34,15 +39,31 @@ class ChannelAdapter(
     }
 
     fun updateActiveUrl(activeUrl: String?, bars: Int = signalBars) {
+        val oldUrl = playingUrl
+        val oldBars = signalBars
         playingUrl = activeUrl
         signalBars = bars
-        notifyDataSetChanged()
+
+        if (items.isEmpty()) return
+
+        if (oldUrl == activeUrl && oldBars == bars) return
+
+        items.forEachIndexed { index, channel ->
+            if (channel.url == oldUrl || channel.url == activeUrl) {
+                notifyItemChanged(index, PAYLOAD_PLAY_STATE)
+            }
+        }
     }
 
     fun updateSignalBars(bars: Int) {
-        if (signalBars != bars) {
-            signalBars = bars
-            notifyDataSetChanged()
+        if (signalBars == bars) return
+        signalBars = bars
+        if (items.isEmpty() || playingUrl.isNullOrEmpty()) return
+
+        items.forEachIndexed { index, channel ->
+            if (channel.url == playingUrl) {
+                notifyItemChanged(index, PAYLOAD_PLAY_STATE)
+            }
         }
     }
 
@@ -58,31 +79,64 @@ class ChannelAdapter(
         holder.tvName.text = channel.name
         holder.tvGroupTag.text = GroupLocalization.localize(channel.group, isChinese)
 
+        bindLogo(holder, channel)
+        bindPlayState(holder, channel)
+
+        holder.itemView.setOnClickListener { onItemClick(channel) }
+    }
+
+    override fun onBindViewHolder(
+        holder: ChannelViewHolder,
+        position: Int,
+        payloads: MutableList<Any>
+    ) {
+        if (payloads.contains(PAYLOAD_PLAY_STATE)) {
+            bindPlayState(holder, items[position])
+            holder.itemView.setOnClickListener { onItemClick(items[position]) }
+            return
+        }
+        super.onBindViewHolder(holder, position, payloads)
+    }
+
+    private fun bindLogo(holder: ChannelViewHolder, channel: Channel) {
         val density = holder.itemView.resources.displayMetrics.density
         val logoWidthPx = (76 * density).toInt()
         val logoHeightPx = (32 * density).toInt()
 
         holder.ivLogo.adjustViewBounds = true
-        holder.ivLogo.layoutParams = holder.ivLogo.layoutParams.apply {
-            width = logoWidthPx
-            height = logoHeightPx
+        val lp = holder.ivLogo.layoutParams
+        if (lp.width != logoWidthPx || lp.height != logoHeightPx) {
+            lp.width = logoWidthPx
+            lp.height = logoHeightPx
+            holder.ivLogo.layoutParams = lp
         }
         holder.ivLogo.minimumWidth = logoWidthPx
         holder.ivLogo.setPadding(2, 2, 2, 2)
         holder.ivLogo.scaleType = ImageView.ScaleType.FIT_CENTER
 
-        val finalLogoUrl = LogoResolver.resolve(channel)
-        if (finalLogoUrl.isNotEmpty()) {
-            holder.ivLogo.load(finalLogoUrl) {
-                placeholder(R.drawable.app_logo)
-                error(R.drawable.app_logo)
-                size(logoWidthPx, logoHeightPx)
-                scale(Scale.FIT)
-            }
-        } else {
+        val finalLogoUrl = LogoResolver.resolve(channel).trim()
+        if (finalLogoUrl.isEmpty()) {
+            holder.lastBoundUrl = null
             holder.ivLogo.setImageResource(R.drawable.app_logo)
+            return
         }
 
+        if (holder.lastBoundUrl == finalLogoUrl && holder.ivLogo.drawable != null) {
+            return
+        }
+
+        holder.lastBoundUrl = finalLogoUrl
+        holder.ivLogo.load(finalLogoUrl) {
+            placeholder(R.drawable.app_logo)
+            error(R.drawable.app_logo)
+            size(logoWidthPx, logoHeightPx)
+            scale(Scale.FIT)
+            memoryCachePolicy(CachePolicy.ENABLED)
+            diskCachePolicy(CachePolicy.ENABLED)
+        }
+    }
+
+    private fun bindPlayState(holder: ChannelViewHolder, channel: Channel) {
         val isPlaying = channel.url == playingUrl
         val barsForItem = if (isPlaying) signalBars else 3
         holder.tvSignal.text = when (barsForItem) {
@@ -106,8 +160,6 @@ class ChannelAdapter(
         holder.tvNumber.setTextColor(
             if (isPlaying) Color.parseColor("#80D8FF") else Color.parseColor("#E0F7FA")
         )
-
-        holder.itemView.setOnClickListener { onItemClick(channel) }
     }
 
     override fun getItemCount(): Int = items.size
@@ -118,6 +170,7 @@ class ChannelAdapter(
         val tvName: TextView = itemView.findViewById(R.id.tvChannelName)
         val tvSignal: TextView = itemView.findViewById(R.id.tvSignal)
         val tvGroupTag: TextView = itemView.findViewById(R.id.tvGroupTag)
+        var lastBoundUrl: String? = null
     }
 }
 
