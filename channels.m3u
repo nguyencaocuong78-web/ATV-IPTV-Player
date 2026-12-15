@@ -179,7 +179,7 @@ https://fgtvlive.fgtv.com/smil:fgtv.smil/playlist.m3u8
 https://mgugaklive.nowcdn.co.kr/gugakvideo/gugakvideo.stream/playlist.m3u8
 #EXTINF:-1 tvg-logo="https://i.imgur.com/f1tz5fg.png" group-title="🇰🇷| 한국",Gugbang TV
 http://mediaworks.dema.mil.kr:1935/live_edge/cudo.sdp/playlist.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/5/55/%EC%B6%98%EC%B2%9C_MBC.svg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original" group-title="🇰🇷| 한국",Chuncheon MBC
+#EXTINF:-1 tvg-logo="https://commons.wikimedia.org/wiki/File:MBC_2012_(Korean).svg" group-title="🇰🇷| 한국",Chuncheon MBC
 https://stream.chmbc.co.kr/TV/myStream/playlist.m3u8
 #EXTINF:-1 tvg-logo="https://i.imgur.com/7DqgELX.png" group-title="🇰🇷| 한국",KBS World
 https://kbsworld-ott.akamaized.net/hls/live/2002341/kbsworld/master.m3u8
