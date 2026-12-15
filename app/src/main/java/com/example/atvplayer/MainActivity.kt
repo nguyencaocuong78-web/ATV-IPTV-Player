@@ -43,6 +43,7 @@ import androidx.media3.ui.PlayerView
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import coil.load
+import coil.request.CachePolicy
 import coil.size.Scale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -57,6 +58,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.UUID
+import java.util.concurrent.TimeUnit
 
 class MainActivity : AppCompatActivity() {
 
@@ -72,6 +74,22 @@ class MainActivity : AppCompatActivity() {
 
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val overlayHandler = Handler(Looper.getMainLooper())
+    private val numberHandler = Handler(Looper.getMainLooper())
+    private val tabSwitchHandler = Handler(Looper.getMainLooper())
+    private val playHandler = Handler(Looper.getMainLooper())
+
+    private var pendingTabApplyRunnable: Runnable? = null
+    private var pendingPlayRunnable: Runnable? = null
+
+    private val httpClient: OkHttpClient by lazy {
+        OkHttpClient.Builder()
+            .connectTimeout(15, TimeUnit.SECONDS)
+            .readTimeout(20, TimeUnit.SECONDS)
+            .followRedirects(true)
+            .followSslRedirects(true)
+            .build()
+    }
+
     private val hideBottomOverlayRunnable = Runnable {
         if (!isFinishing && !isDestroyed && bottomOverlay.visibility == View.VISIBLE) {
             bottomOverlay.visibility = View.GONE
@@ -92,7 +110,6 @@ class MainActivity : AppCompatActivity() {
 
     private val favoriteUrls = mutableSetOf<String>()
     private val numberBuffer = StringBuilder()
-    private val numberHandler = Handler(Looper.getMainLooper())
     private var subtitleEnabled = false
 
     private var currentResolutionText = ""
@@ -291,7 +308,7 @@ class MainActivity : AppCompatActivity() {
         rvChannels.layoutManager = LinearLayoutManager(this)
         rvChannels.setItemViewCacheSize(20)
         adapter = ChannelAdapter(emptyList(), isChineseLang) { channel ->
-            playChannel(channel, keepCurrentTab = true)
+            playChannel(channel, keepCurrentTab = true, debounceMs = 0L)
             hideAllMenus()
         }
         rvChannels.adapter = adapter
@@ -368,7 +385,6 @@ class MainActivity : AppCompatActivity() {
 
     private fun showBottomOverlayWithAutoHide() {
         activeChannel?.let { updateBottomChannelInfo(it) }
-        styleBottomActionButtons()
         activeChannel?.let { updateFavoriteButtonText(it) }
         bottomOverlay.visibility = View.VISIBLE
         findViewById<Button>(R.id.btnSubtitle).requestFocus()
@@ -557,7 +573,7 @@ class MainActivity : AppCompatActivity() {
                 if (list.isNotEmpty() && !isFinishing && !isDestroyed) {
                     allChannels = list
                     buildGroupTabs()
-                    selectTabByIndex(0, requestFocusOnTab = false)
+                    selectTabByIndex(0, requestFocusOnTab = false, debounceMs = 0L)
 
                     val prefs = getSharedPreferences("atv_prefs", Context.MODE_PRIVATE)
                     val lastUrl = prefs.getString("last_channel_url", null)
@@ -567,7 +583,7 @@ class MainActivity : AppCompatActivity() {
                         ?: allChannels.find { it.number == lastNumber }
                         ?: allChannels.first()
 
-                    playChannel(channelToResume, keepCurrentTab = true)
+                    playChannel(channelToResume, keepCurrentTab = true, debounceMs = 0L)
                     hideAllMenus()
                 }
             } catch (e: Exception) {
@@ -579,6 +595,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun buildGroupTabs() {
+        pendingTabApplyRunnable?.let { tabSwitchHandler.removeCallbacks(it) }
         groupContainer.removeAllViews()
         tabKeys.clear()
         tabKeys.add("ALL")
@@ -613,13 +630,12 @@ class MainActivity : AppCompatActivity() {
                 minimumWidth = 0
                 isFocusable = true
                 isFocusableInTouchMode = true
-                val params = LinearLayout.LayoutParams(
+                layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
                 ).apply {
                     marginEnd = (6 * density).toInt()
                 }
-                layoutParams = params
                 setPadding(
                     (16 * density).toInt(),
                     (6 * density).toInt(),
@@ -630,13 +646,10 @@ class MainActivity : AppCompatActivity() {
                     if (isUpdatingTabSelection) return@setOnFocusChangeListener
                     val focusedIdx = v.tag as? Int ?: return@setOnFocusChangeListener
                     applySingleTabStyle(this, focusedIdx == currentTabIndex, hasFocus)
-                    if (hasFocus && focusedIdx != currentTabIndex) {
-                        selectTabByIndex(focusedIdx, requestFocusOnTab = false)
-                    }
                 }
                 setOnClickListener { v ->
                     val clickedIdx = v.tag as? Int ?: idx
-                    selectTabByIndex(clickedIdx, requestFocusOnTab = true)
+                    selectTabByIndex(clickedIdx, requestFocusOnTab = true, debounceMs = 0L)
                 }
             }
             groupContainer.addView(btn)
@@ -687,7 +700,7 @@ class MainActivity : AppCompatActivity() {
             if (parentScroll is HorizontalScrollView) {
                 parentScroll.post {
                     if (!isFinishing && !isDestroyed && leftDrawer.visibility == View.VISIBLE) {
-                        parentScroll.smoothScrollTo((tabView.left - 48).coerceAtLeast(0), 0)
+                        parentScroll.scrollTo((tabView.left - 48).coerceAtLeast(0), 0)
                         tabView.requestFocus()
                     }
                 }
@@ -698,7 +711,11 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun selectTabByIndex(index: Int, requestFocusOnTab: Boolean = false) {
+    private fun selectTabByIndex(
+        index: Int,
+        requestFocusOnTab: Boolean = false,
+        debounceMs: Long = 120L
+    ) {
         if (tabKeys.isEmpty() || groupContainer.childCount == 0 || isUpdatingTabSelection) return
         isUpdatingTabSelection = true
         try {
@@ -708,28 +725,39 @@ class MainActivity : AppCompatActivity() {
 
             applyTabHighlight()
 
-            displayedChannels = when (selectedKey) {
-                "ALL" -> allChannels
-                "FAV" -> allChannels.filter { favoriteUrls.contains(it.url) }
-                else -> allChannels.filter { it.group.trim() == selectedKey }
-            }
-            adapter.updateData(displayedChannels, activeChannel?.url, currentSignalBars, isChineseLang)
-            if (displayedChannels.isNotEmpty()) {
-                rvChannels.scrollToPosition(0)
-            }
-
             val selectedChild = groupContainer.getChildAt(currentTabIndex)
             val parentScroll = groupContainer.parent
             if (selectedChild != null && parentScroll is HorizontalScrollView) {
                 parentScroll.post {
                     if (!isFinishing && !isDestroyed && leftDrawer.visibility == View.VISIBLE) {
                         val targetScrollX = (selectedChild.left - 48).coerceAtLeast(0)
-                        parentScroll.smoothScrollTo(targetScrollX, 0)
+                        parentScroll.scrollTo(targetScrollX, 0)
                         if (requestFocusOnTab && !selectedChild.hasFocus()) {
                             selectedChild.requestFocus()
                         }
                     }
                 }
+            }
+
+            pendingTabApplyRunnable?.let { tabSwitchHandler.removeCallbacks(it) }
+            val applyListRunnable = Runnable {
+                if (isFinishing || isDestroyed) return@Runnable
+                displayedChannels = when (selectedKey) {
+                    "ALL" -> allChannels
+                    "FAV" -> allChannels.filter { favoriteUrls.contains(it.url) }
+                    else -> allChannels.filter { it.group.trim() == selectedKey }
+                }
+                adapter.updateData(displayedChannels, activeChannel?.url, currentSignalBars, isChineseLang)
+                if (displayedChannels.isNotEmpty()) {
+                    rvChannels.scrollToPosition(0)
+                }
+            }
+            pendingTabApplyRunnable = applyListRunnable
+
+            if (debounceMs > 0L) {
+                tabSwitchHandler.postDelayed(applyListRunnable, debounceMs)
+            } else {
+                applyListRunnable.run()
             }
         } catch (_: Exception) {
         } finally {
@@ -738,7 +766,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun updateBottomChannelInfo(channel: Channel) {
-        findViewById<TextView>(R.id.tvCurrentNumber).text = String.format("%02d", channel.number)
+        findViewById<TextView>(R.id.tvCurrentNumber).text = String.format(Locale.US, "%02d", channel.number)
         findViewById<TextView>(R.id.tvCurrentName).text = channel.name
         findViewById<TextView>(R.id.tvCurrentGroup).text =
             GroupLocalization.localize(channel.group, isChineseLang)
@@ -753,13 +781,15 @@ class MainActivity : AppCompatActivity() {
         logoView.minimumWidth = logoW
         logoView.setPadding(3, 2, 3, 2)
         logoView.scaleType = ImageView.ScaleType.FIT_CENTER
-        val finalLogoUrl = LogoResolver.resolve(channel)
+        val finalLogoUrl = LogoResolver.resolve(channel).trim()
         if (finalLogoUrl.isNotEmpty()) {
             logoView.load(finalLogoUrl) {
                 placeholder(R.drawable.app_logo)
                 error(R.drawable.app_logo)
                 size(logoW, logoH)
                 scale(Scale.FIT)
+                memoryCachePolicy(CachePolicy.ENABLED)
+                diskCachePolicy(CachePolicy.ENABLED)
             }
         } else {
             logoView.setImageResource(R.drawable.app_logo)
@@ -768,7 +798,11 @@ class MainActivity : AppCompatActivity() {
         refreshStreamQualityLabel()
     }
 
-    private fun playChannel(channel: Channel, keepCurrentTab: Boolean = false) {
+    private fun playChannel(
+        channel: Channel,
+        keepCurrentTab: Boolean = false,
+        debounceMs: Long = 0L
+    ) {
         try {
             activeChannel = channel
             val dispIdx = displayedChannels.indexOfFirst { it.url == channel.url }
@@ -797,12 +831,30 @@ class MainActivity : AppCompatActivity() {
             updateBottomChannelInfo(channel)
             adapter.updateActiveUrl(activeChannel?.url, currentSignalBars)
 
-            val mediaSource = buildMediaSourceForChannel(channel)
-            player.stop()
-            player.clearMediaItems()
-            player.setMediaSource(mediaSource)
-            player.prepare()
-            player.playWhenReady = true
+            pendingPlayRunnable?.let { playHandler.removeCallbacks(it) }
+            val startPlayback = Runnable {
+                if (isFinishing || isDestroyed) return@Runnable
+                try {
+                    val mediaSource = buildMediaSourceForChannel(channel)
+                    player.stop()
+                    player.clearMediaItems()
+                    player.setMediaSource(mediaSource)
+                    player.prepare()
+                    player.playWhenReady = true
+                } catch (e: Exception) {
+                    if (!isFinishing && !isDestroyed) {
+                        Toast.makeText(this@MainActivity, "Play error: ${e.message}", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+            pendingPlayRunnable = startPlayback
+
+            if (debounceMs > 0L) {
+                playHandler.postDelayed(startPlayback, debounceMs)
+            } else {
+                startPlayback.run()
+            }
+
             hideAllMenus()
         } catch (e: Exception) {
             Toast.makeText(this, "Play error: ${e.message}", Toast.LENGTH_SHORT).show()
@@ -814,7 +866,7 @@ class MainActivity : AppCompatActivity() {
         if (list.isEmpty()) return
         val safeBase = currentChannelIndex.coerceIn(0, list.size - 1)
         val newIndex = ((safeBase + offset) % list.size + list.size) % list.size
-        playChannel(list[newIndex], keepCurrentTab = true)
+        playChannel(list[newIndex], keepCurrentTab = true, debounceMs = 250L)
     }
 
     private fun hideAllMenus() {
@@ -853,23 +905,25 @@ class MainActivity : AppCompatActivity() {
                     val focusedIdx = (focused.tag as? Int) ?: currentTabIndex
                     when (keyCode) {
                         KeyEvent.KEYCODE_DPAD_LEFT -> {
-                            selectTabByIndex(focusedIdx - 1, requestFocusOnTab = true)
+                            selectTabByIndex(focusedIdx - 1, requestFocusOnTab = true, debounceMs = 120L)
                             return true
                         }
                         KeyEvent.KEYCODE_DPAD_RIGHT -> {
-                            selectTabByIndex(focusedIdx + 1, requestFocusOnTab = true)
+                            selectTabByIndex(focusedIdx + 1, requestFocusOnTab = true, debounceMs = 120L)
                             return true
                         }
                         KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> {
-                            selectTabByIndex(focusedIdx, requestFocusOnTab = true)
+                            selectTabByIndex(focusedIdx, requestFocusOnTab = true, debounceMs = 0L)
                             return true
                         }
                         KeyEvent.KEYCODE_DPAD_DOWN -> {
                             if (displayedChannels.isNotEmpty()) {
                                 rvChannels.scrollToPosition(0)
                                 rvChannels.post {
-                                    rvChannels.findViewHolderForAdapterPosition(0)?.itemView?.requestFocus()
-                                        ?: rvChannels.requestFocus()
+                                    if (!isFinishing && !isDestroyed && leftDrawer.visibility == View.VISIBLE) {
+                                        rvChannels.findViewHolderForAdapterPosition(0)?.itemView?.requestFocus()
+                                            ?: rvChannels.requestFocus()
+                                    }
                                 }
                             }
                             return true
@@ -977,7 +1031,7 @@ class MainActivity : AppCompatActivity() {
             if (targetNum != null) {
                 val found = allChannels.find { it.number == targetNum }
                 if (found != null) {
-                    playChannel(found, keepCurrentTab = false)
+                    playChannel(found, keepCurrentTab = false, debounceMs = 0L)
                     hideAllMenus()
                 } else {
                     Toast.makeText(this, getString(R.string.channel_not_found), Toast.LENGTH_SHORT).show()
@@ -1007,7 +1061,7 @@ class MainActivity : AppCompatActivity() {
             .edit().putStringSet("favorites", favoriteUrls).apply()
         updateFavoriteButtonText(current)
         buildGroupTabs()
-        selectTabByIndex(currentTabIndex, requestFocusOnTab = false)
+        selectTabByIndex(currentTabIndex, requestFocusOnTab = false, debounceMs = 0L)
     }
 
     private fun updateFavoriteButtonText(channel: Channel) {
@@ -1173,43 +1227,43 @@ class MainActivity : AppCompatActivity() {
 
         lifecycleScope.launch(Dispatchers.IO) {
             try {
-                val client = OkHttpClient()
                 val request = Request.Builder()
                     .url(repoApiUrl)
                     .header("Accept", "application/vnd.github+json")
                     .build()
-                val response = client.newCall(request).execute()
-                if (!response.isSuccessful) return@launch
+                httpClient.newCall(request).execute().use { response ->
+                    if (!response.isSuccessful) return@launch
 
-                val body = response.body?.string() ?: return@launch
-                val json = JSONObject(body)
-                val latestTag = json.optString("tag_name", "").removePrefix("v").trim()
-                val cleanCurrent = currentVersion.removePrefix("v").trim()
+                    val body = response.body?.string() ?: return@launch
+                    val json = JSONObject(body)
+                    val latestTag = json.optString("tag_name", "").removePrefix("v").trim()
+                    val cleanCurrent = currentVersion.removePrefix("v").trim()
 
-                val assets = json.optJSONArray("assets")
-                var apkDownloadUrl = ""
-                if (assets != null) {
-                    for (i in 0 until assets.length()) {
-                        val asset = assets.getJSONObject(i)
-                        val downloadUrl = asset.optString("browser_download_url", "")
-                        if (downloadUrl.endsWith(".apk", ignoreCase = true)) {
-                            apkDownloadUrl = downloadUrl
-                            break
+                    val assets = json.optJSONArray("assets")
+                    var apkDownloadUrl = ""
+                    if (assets != null) {
+                        for (i in 0 until assets.length()) {
+                            val asset = assets.getJSONObject(i)
+                            val downloadUrl = asset.optString("browser_download_url", "")
+                            if (downloadUrl.endsWith(".apk", ignoreCase = true)) {
+                                apkDownloadUrl = downloadUrl
+                                break
+                            }
                         }
                     }
-                }
 
-                if (latestTag.isNotEmpty() && latestTag != cleanCurrent && apkDownloadUrl.isNotEmpty()) {
-                    withContext(Dispatchers.Main) {
-                        if (!isFinishing && !isDestroyed) {
-                            AlertDialog.Builder(this@MainActivity)
-                                .setTitle("Update available ($latestTag)")
-                                .setMessage("Current version: $currentVersion\nDownload and install now?")
-                                .setPositiveButton("Update") { _, _ ->
-                                    downloadAndInstallApk(apkDownloadUrl, "ATV-IPTV-Player-$latestTag.apk")
-                                }
-                                .setNegativeButton("Later", null)
-                                .show()
+                    if (latestTag.isNotEmpty() && latestTag != cleanCurrent && apkDownloadUrl.isNotEmpty()) {
+                        withContext(Dispatchers.Main) {
+                            if (!isFinishing && !isDestroyed) {
+                                AlertDialog.Builder(this@MainActivity)
+                                    .setTitle("Update available ($latestTag)")
+                                    .setMessage("Current version: $currentVersion\nDownload and install now?")
+                                    .setPositiveButton("Update") { _, _ ->
+                                        downloadAndInstallApk(apkDownloadUrl, "ATV-IPTV-Player-$latestTag.apk")
+                                    }
+                                    .setNegativeButton("Later", null)
+                                    .show()
+                            }
                         }
                     }
                 }
@@ -1245,22 +1299,18 @@ class MainActivity : AppCompatActivity() {
 
         appScope.launch(Dispatchers.IO) {
             try {
-                val client = OkHttpClient.Builder()
-                    .followRedirects(true)
-                    .followSslRedirects(true)
-                    .build()
                 val request = Request.Builder()
                     .url(apkUrl)
                     .header("User-Agent", "ATV-IPTV-Player")
                     .build()
-                val response = client.newCall(request).execute()
-                val responseBody = response.body
+                httpClient.newCall(request).execute().use { response ->
+                    val responseBody = response.body
+                    if (!response.isSuccessful || responseBody == null) return@launch
 
-                if (!response.isSuccessful || responseBody == null) return@launch
-
-                responseBody.byteStream().use { input ->
-                    apkFile.outputStream().use { output ->
-                        input.copyTo(output)
+                    responseBody.byteStream().use { input ->
+                        apkFile.outputStream().use { output ->
+                            input.copyTo(output)
+                        }
                     }
                 }
 
@@ -1321,8 +1371,12 @@ class MainActivity : AppCompatActivity() {
     override fun onDestroy() {
         super.onDestroy()
         cancelBottomOverlayTimer()
+        pendingTabApplyRunnable?.let { tabSwitchHandler.removeCallbacks(it) }
+        pendingPlayRunnable?.let { playHandler.removeCallbacks(it) }
         overlayHandler.removeCallbacksAndMessages(null)
         numberHandler.removeCallbacksAndMessages(null)
+        tabSwitchHandler.removeCallbacksAndMessages(null)
+        playHandler.removeCallbacksAndMessages(null)
         player.release()
     }
 }
