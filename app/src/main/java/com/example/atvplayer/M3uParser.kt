@@ -17,20 +17,25 @@ object M3uParser {
 
     suspend fun fetchAndParse(url: String): List<Channel> = withContext(Dispatchers.IO) {
         val request = Request.Builder()
-            .url(url)
+            .url(url.trim())
             .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) ATV-Player/1.0")
             .build()
 
-        val response = client.newCall(request).execute()
-        if (!response.isSuccessful) {
-            throw Exception("HTTP ${response.code}: ${response.message}")
+        client.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) {
+                throw Exception("HTTP ${response.code}: ${response.message}")
+            }
+            val content = response.body?.string().orEmpty()
+            parse(content)
         }
-        val content = response.body?.string().orEmpty()
-        parse(content)
     }
 
+    fun parseString(content: String): List<Channel> = parse(content)
+
     fun parse(content: String): List<Channel> {
-        val channels = mutableListOf<Channel>()
+        if (content.isBlank()) return emptyList()
+
+        val channels = ArrayList<Channel>(256)
         val lines = content.lines()
 
         var pendingName: String? = null
@@ -86,7 +91,8 @@ object M3uParser {
                     opt.startsWith("http-user-agent=", ignoreCase = true) -> {
                         pendingUserAgent = opt.substringAfter("=").trim()
                     }
-                    opt.startsWith("http-referrer=", ignoreCase = true) -> {
+                    opt.startsWith("http-referrer=", ignoreCase = true) ||
+                        opt.startsWith("http-referer=", ignoreCase = true) -> {
                         pendingReferrer = opt.substringAfter("=").trim()
                     }
                 }
@@ -107,7 +113,9 @@ object M3uParser {
             }
 
             if (line.startsWith("#")) {
-                if (pendingName != null && (line.startsWith("#http://", ignoreCase = true) || line.startsWith("#https://", ignoreCase = true))) {
+                if (pendingName != null &&
+                    (line.startsWith("#http://", ignoreCase = true) || line.startsWith("#https://", ignoreCase = true))
+                ) {
                     resetPending()
                 }
                 continue
@@ -142,7 +150,12 @@ object M3uParser {
     }
 
     private fun extractAttribute(text: String, attrName: String): String {
-        val regex = Regex("""$attrName\s*=\s*"([^"]*)"""", RegexOption.IGNORE_CASE)
-        return regex.find(text)?.groupValues?.get(1)?.trim().orEmpty()
+        val pattern = "$attrName=\""
+        val start = text.indexOf(pattern, ignoreCase = true)
+        if (start < 0) return ""
+        val valueStart = start + pattern.length
+        val end = text.indexOf('"', startIndex = valueStart)
+        if (end < 0) return ""
+        return text.substring(valueStart, end).trim()
     }
 }
