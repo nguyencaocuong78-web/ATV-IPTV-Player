@@ -161,9 +161,9 @@ https://vod2.abn.co.kr/IPHONE/abn.m3u8
 http://amdlive-ch01.ctnd.com.edgesuite.net/arirang_1ch/smil:arirang_1ch.smil/playlist.m3u8
 #EXTINF:-1 tvg-logo="https://i.imgur.com/sOoS7RQ.png" group-title="🇰🇷| 한국", BTN TV
 https://btn.nowcdn.co.kr/btn/btnlive2m/playlist.m3u8
-#EXTINF:-1 tvg-name="https://upload.wikimedia.org/wikipedia/commons/e/e2/EBS_1TV_Logo.svg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original" group-title="🇰🇷| 한국",EBS 1TV
+#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/e/e2/EBS_1TV_Logo.svg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original" group-title="🇰🇷| 한국",EBS 1TV
 https://ebsonair.ebs.co.kr/ebs1familypc/familypc1m/playlist.m3u8
-#EXTINF:-1 tvg-name="https://thumb.wikimedia.org/wikipedia/commons/thumb/e/eb/EBS_2TV_logo_2015.svg/330px-EBS_2TV_logo_2015.svg.png?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail" group-title="🇰🇷| 한국",EBS 2TV
+#EXTINF:-1 tvg-logo="https://thumb.wikimedia.org/wikipedia/commons/thumb/e/eb/EBS_2TV_logo_2015.svg/330px-EBS_2TV_logo_2015.svg.png?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail" group-title="🇰🇷| 한국",EBS 2TV
 https://ebsonair.ebs.co.kr/ebs2familypc/familypc1m/playlist.m3u8
 #EXTINF:-1 tvg-logo="https://i.imgur.com/5wLJzb0.png" group-title="🇰🇷| 한국",EBS English
 https://ebsonair.ebs.co.kr/plus3familypc/familypc1m/playlist.m3u8
@@ -179,10 +179,8 @@ https://fgtvlive.fgtv.com/smil:fgtv.smil/playlist.m3u8
 https://mgugaklive.nowcdn.co.kr/gugakvideo/gugakvideo.stream/playlist.m3u8
 #EXTINF:-1 tvg-logo="https://i.imgur.com/f1tz5fg.png" group-title="🇰🇷| 한국",Gugbang TV
 http://mediaworks.dema.mil.kr:1935/live_edge/cudo.sdp/playlist.m3u8
-#EXTINF:-1 tvg-logo="" group-title="🇰🇷| 한국",Chuncheon MBC
+#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/5/55/%EC%B6%98%EC%B2%9C_MBC.svg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original" group-title="🇰🇷| 한국",Chuncheon MBC
 https://stream.chmbc.co.kr/TV/myStream/playlist.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/f/fd/%EC%A0%84%EC%A3%BC_MBC.svg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original" group-title="🇰🇷| 한국",Jeju MBC
-https://wowza.jejumbc.com/https://upload.wikimedia.org/wikipedia/commons/5/55/%EC%B6%98%EC%B2%9C_MBC.svg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=originalive/tv_jejumbc/playlist.m3u8
 #EXTINF:-1 tvg-logo="https://i.imgur.com/7DqgELX.png" group-title="🇰🇷| 한국",KBS World
 https://kbsworld-ott.akamaized.net/hls/live/2002341/kbsworld/master.m3u8
 #EXTINF:-1 tvg-logo="https://i.ibb.co/WkrLDJW/Screenshot-20230714-135036-removebg-preview.png" group-title="🇰🇷| 한국",KTV
