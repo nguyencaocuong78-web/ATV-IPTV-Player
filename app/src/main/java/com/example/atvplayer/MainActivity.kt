@@ -62,7 +62,7 @@ import java.util.concurrent.TimeUnit
 
 class MainActivity : AppCompatActivity() {
 
-    private lateinit var player: ExoPlayer
+    private var player: ExoPlayer? = null
     private lateinit var playerView: PlayerView
     private lateinit var leftDrawer: LinearLayout
     private lateinit var bottomOverlay: LinearLayout
@@ -72,14 +72,40 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tvStreamQuality: TextView
     private lateinit var adapter: ChannelAdapter
 
+    private lateinit var loaderOverlay: LinearLayout
+    private lateinit var tvLoaderStatus: TextView
+
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val overlayHandler = Handler(Looper.getMainLooper())
     private val numberHandler = Handler(Looper.getMainLooper())
     private val tabSwitchHandler = Handler(Looper.getMainLooper())
     private val playHandler = Handler(Looper.getMainLooper())
+    private val recoveryHandler = Handler(Looper.getMainLooper())
 
     private var pendingTabApplyRunnable: Runnable? = null
     private var pendingPlayRunnable: Runnable? = null
+
+    private val maxRetries = 2
+    private val maxAutoSkipChannels = 8
+    private val openTimeoutMs = 6500L
+    private var retryCount = 0
+    private var consecutiveAutoSkips = 0
+    private var isFirstLaunch = true
+    private var wasPlayingBeforeBackground = false
+    private var resumeChannelOnStart: Channel? = null
+
+    private val retryRunnable = Runnable {
+        val ch = activeChannel ?: return@Runnable
+        executePlayChannel(ch, isRetry = true)
+    }
+
+    private val autoNextChannelRunnable = Runnable {
+        moveToNextChannelAfterError()
+    }
+
+    private val openTimeoutRunnable = Runnable {
+        onChannelPlaybackError("Timeout")
+    }
 
     private val httpClient: OkHttpClient by lazy {
         OkHttpClient.Builder()
@@ -122,12 +148,71 @@ class MainActivity : AppCompatActivity() {
         setContentView(R.layout.activity_main)
 
         initViews()
+        setupLoaderOverlay()
         setupBackHandler()
         hideAllMenus()
         initPlayer()
         loadFavorites()
         fetchChannelsFromRemote(getActiveM3uUrl())
         checkForApkUpdate()
+    }
+
+    private fun setupLoaderOverlay() {
+        val root = findViewById<View>(android.R.id.content) as? ViewGroup ?: return
+        val density = resources.displayMetrics.density
+
+        loaderOverlay = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            visibility = View.GONE
+            setPadding(
+                (22 * density).toInt(),
+                (16 * density).toInt(),
+                (22 * density).toInt(),
+                (16 * density).toInt()
+            )
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = 12f * density
+                setColor(Color.parseColor("#CC0D1321"))
+                setStroke((1.5f * density).toInt(), Color.parseColor("#66FFFFFF"))
+            }
+            layoutParams = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+                Gravity.CENTER
+            )
+        }
+
+        val progressBar = ProgressBar(this).apply {
+            isIndeterminate = true
+            layoutParams = LinearLayout.LayoutParams(
+                (44 * density).toInt(),
+                (44 * density).toInt()
+            )
+        }
+
+        tvLoaderStatus = TextView(this).apply {
+            textSize = 13f
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                topMargin = (8 * density).toInt()
+            }
+        }
+
+        loaderOverlay.addView(progressBar)
+        loaderOverlay.addView(tvLoaderStatus)
+        root.addView(loaderOverlay)
+    }
+
+    private fun cancelRecoveryTimers() {
+        recoveryHandler.removeCallbacks(retryRunnable)
+        recoveryHandler.removeCallbacks(autoNextChannelRunnable)
+        recoveryHandler.removeCallbacks(openTimeoutRunnable)
     }
 
     private fun setupBackHandler() {
@@ -308,6 +393,7 @@ class MainActivity : AppCompatActivity() {
         rvChannels.layoutManager = LinearLayoutManager(this)
         rvChannels.setItemViewCacheSize(20)
         adapter = ChannelAdapter(emptyList(), isChineseLang) { channel ->
+            consecutiveAutoSkips = 0
             playChannel(channel, keepCurrentTab = true, debounceMs = 0L)
             hideAllMenus()
         }
@@ -401,24 +487,32 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun initPlayer() {
-        player = ExoPlayer.Builder(this).build()
-        playerView.player = player
+        if (player != null) return
+        val newPlayer = ExoPlayer.Builder(this).build()
+        player = newPlayer
+        playerView.player = newPlayer
 
-        player.addListener(object : Player.Listener {
+        newPlayer.addListener(object : Player.Listener {
             override fun onPlayerError(error: PlaybackException) {
                 if (isFinishing || isDestroyed) return
-                Toast.makeText(
-                    this@MainActivity,
-                    "Playback error (${error.errorCodeName}): ${error.cause?.message ?: error.message ?: ""}",
-                    Toast.LENGTH_LONG
-                ).show()
+                onChannelPlaybackError(error.errorCodeName)
             }
 
             override fun onPlaybackStateChanged(playbackState: Int) {
+                if (isFinishing || isDestroyed) return
                 currentSignalBars = when (playbackState) {
-                    Player.STATE_READY -> if ((player.videoFormat?.bitrate ?: 0) >= 2_500_000) 4 else 3
+                    Player.STATE_READY -> if ((player?.videoFormat?.bitrate ?: 0) >= 2_500_000) 4 else 3
                     Player.STATE_BUFFERING -> 2
                     else -> 1
+                }
+                if (playbackState == Player.STATE_READY) {
+                    cancelRecoveryTimers()
+                    retryCount = 0
+                    consecutiveAutoSkips = 0
+                    wasPlayingBeforeBackground = true
+                    loaderOverlay.visibility = View.GONE
+                } else if (playbackState == Player.STATE_BUFFERING && activeChannel != null) {
+                    loaderOverlay.visibility = View.VISIBLE
                 }
                 refreshStreamQualityLabel()
                 adapter.updateSignalBars(currentSignalBars)
@@ -454,6 +548,52 @@ class MainActivity : AppCompatActivity() {
                 adapter.updateSignalBars(currentSignalBars)
             }
         })
+    }
+
+    private fun onChannelPlaybackError(reason: String) {
+        cancelRecoveryTimers()
+        val channel = activeChannel ?: return
+
+        if (retryCount < maxRetries) {
+            retryCount++
+            loaderOverlay.visibility = View.VISIBLE
+            tvLoaderStatus.text = if (isChineseLang) {
+                "正在重试 ${channel.name} ($retryCount/$maxRetries)..."
+            } else {
+                "Retrying ${channel.name} ($retryCount/$maxRetries)..."
+            }
+            recoveryHandler.postDelayed(retryRunnable, 450L)
+            return
+        }
+
+        consecutiveAutoSkips++
+        if (consecutiveAutoSkips >= maxAutoSkipChannels) {
+            loaderOverlay.visibility = View.GONE
+            consecutiveAutoSkips = 0
+            Toast.makeText(
+                this,
+                if (isChineseLang) "多个频道连续无法打开" else "Multiple channels failed ($reason)",
+                Toast.LENGTH_SHORT
+            ).show()
+            return
+        }
+
+        loaderOverlay.visibility = View.VISIBLE
+        tvLoaderStatus.text = if (isChineseLang) {
+            "打开失败，切换下一频道..."
+        } else {
+            "Failed, switching to next channel..."
+        }
+        recoveryHandler.postDelayed(autoNextChannelRunnable, 500L)
+    }
+
+    private fun moveToNextChannelAfterError() {
+        val list = if (displayedChannels.isNotEmpty()) displayedChannels else allChannels
+        if (list.isEmpty()) return
+        val base = currentChannelIndex.coerceIn(0, list.size - 1)
+        val nextIndex = if (base + 1 < list.size) base + 1 else 0
+        retryCount = 0
+        playChannel(list[nextIndex], keepCurrentTab = true, debounceMs = 0L)
     }
 
     private fun hexToBase64Url(hex: String): String {
@@ -583,6 +723,7 @@ class MainActivity : AppCompatActivity() {
                         ?: allChannels.find { it.number == lastNumber }
                         ?: allChannels.first()
 
+                    consecutiveAutoSkips = 0
                     playChannel(channelToResume, keepCurrentTab = true, debounceMs = 0L)
                     hideAllMenus()
                 }
@@ -798,13 +939,47 @@ class MainActivity : AppCompatActivity() {
         refreshStreamQualityLabel()
     }
 
+    private fun executePlayChannel(channel: Channel, isRetry: Boolean) {
+        if (isFinishing || isDestroyed) return
+        cancelRecoveryTimers()
+        initPlayer()
+        val p = player ?: return
+
+        val attemptNum = (retryCount + 1).coerceAtMost(maxRetries)
+        loaderOverlay.visibility = View.VISIBLE
+        tvLoaderStatus.text = if (isRetry) {
+            if (isChineseLang) "正在打开 ${channel.name} ($attemptNum/$maxRetries)..."
+            else "Opening ${channel.name} ($attemptNum/$maxRetries)..."
+        } else {
+            if (isChineseLang) "正在打开 ${channel.name}..."
+            else "Opening ${channel.name}..."
+        }
+
+        try {
+            val mediaSource = buildMediaSourceForChannel(channel)
+            p.stop()
+            p.clearMediaItems()
+            p.setMediaSource(mediaSource)
+            p.prepare()
+            p.playWhenReady = true
+            recoveryHandler.postDelayed(openTimeoutRunnable, openTimeoutMs)
+        } catch (e: Exception) {
+            onChannelPlaybackError(e.message ?: "Error")
+        }
+    }
+
     private fun playChannel(
         channel: Channel,
         keepCurrentTab: Boolean = false,
         debounceMs: Long = 0L
     ) {
         try {
+            cancelRecoveryTimers()
+            retryCount = 0
             activeChannel = channel
+            resumeChannelOnStart = channel
+            wasPlayingBeforeBackground = true
+
             val dispIdx = displayedChannels.indexOfFirst { it.url == channel.url }
             currentChannelIndex = if (dispIdx >= 0) {
                 dispIdx
@@ -833,23 +1008,13 @@ class MainActivity : AppCompatActivity() {
 
             pendingPlayRunnable?.let { playHandler.removeCallbacks(it) }
             val startPlayback = Runnable {
-                if (isFinishing || isDestroyed) return@Runnable
-                try {
-                    val mediaSource = buildMediaSourceForChannel(channel)
-                    player.stop()
-                    player.clearMediaItems()
-                    player.setMediaSource(mediaSource)
-                    player.prepare()
-                    player.playWhenReady = true
-                } catch (e: Exception) {
-                    if (!isFinishing && !isDestroyed) {
-                        Toast.makeText(this@MainActivity, "Play error: ${e.message}", Toast.LENGTH_SHORT).show()
-                    }
-                }
+                executePlayChannel(channel, isRetry = false)
             }
             pendingPlayRunnable = startPlayback
 
             if (debounceMs > 0L) {
+                loaderOverlay.visibility = View.VISIBLE
+                tvLoaderStatus.text = if (isChineseLang) "正在打开 ${channel.name}..." else "Opening ${channel.name}..."
                 playHandler.postDelayed(startPlayback, debounceMs)
             } else {
                 startPlayback.run()
@@ -864,6 +1029,7 @@ class MainActivity : AppCompatActivity() {
     private fun switchChannelByOffset(offset: Int) {
         val list = if (displayedChannels.isNotEmpty()) displayedChannels else allChannels
         if (list.isEmpty()) return
+        consecutiveAutoSkips = 0
         val safeBase = currentChannelIndex.coerceIn(0, list.size - 1)
         val newIndex = ((safeBase + offset) % list.size + list.size) % list.size
         playChannel(list[newIndex], keepCurrentTab = true, debounceMs = 250L)
@@ -878,6 +1044,9 @@ class MainActivity : AppCompatActivity() {
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (event.action == KeyEvent.ACTION_DOWN) {
             val keyCode = event.keyCode
+
+            recoveryHandler.removeCallbacks(autoNextChannelRunnable)
+            consecutiveAutoSkips = 0
 
             if (bottomOverlay.visibility == View.VISIBLE) {
                 resetBottomOverlayTimer()
@@ -1031,6 +1200,7 @@ class MainActivity : AppCompatActivity() {
             if (targetNum != null) {
                 val found = allChannels.find { it.number == targetNum }
                 if (found != null) {
+                    consecutiveAutoSkips = 0
                     playChannel(found, keepCurrentTab = false, debounceMs = 0L)
                     hideAllMenus()
                 } else {
@@ -1042,10 +1212,11 @@ class MainActivity : AppCompatActivity() {
 
     private fun toggleSubtitle() {
         subtitleEnabled = !subtitleEnabled
-        val params = player.trackSelectionParameters.buildUpon()
+        val p = player ?: return
+        val params = p.trackSelectionParameters.buildUpon()
             .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, !subtitleEnabled)
             .build()
-        player.trackSelectionParameters = params
+        p.trackSelectionParameters = params
         val btn = findViewById<Button>(R.id.btnSubtitle)
         btn.text = if (subtitleEnabled) "Subtitles: On / 字幕: 开" else getString(R.string.menu_subtitle)
     }
@@ -1363,20 +1534,46 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        if (isFirstLaunch) {
+            isFirstLaunch = false
+            return
+        }
+        val ch = resumeChannelOnStart ?: activeChannel ?: return
+        if (!wasPlayingBeforeBackground) return
+
+        activeChannel = ch
+        retryCount = 0
+        consecutiveAutoSkips = 0
+        executePlayChannel(ch, isRetry = false)
+    }
+
     override fun onStop() {
         super.onStop()
-        player.pause()
+        val p = player
+        wasPlayingBeforeBackground =
+            activeChannel != null && (p?.isPlaying == true || p?.playWhenReady == true || loaderOverlay.visibility == View.VISIBLE)
+        resumeChannelOnStart = activeChannel
+
+        cancelRecoveryTimers()
+        pendingPlayRunnable?.let { playHandler.removeCallbacks(it) }
+        loaderOverlay.visibility = View.GONE
+        p?.pause()
     }
 
     override fun onDestroy() {
         super.onDestroy()
         cancelBottomOverlayTimer()
+        cancelRecoveryTimers()
         pendingTabApplyRunnable?.let { tabSwitchHandler.removeCallbacks(it) }
         pendingPlayRunnable?.let { playHandler.removeCallbacks(it) }
         overlayHandler.removeCallbacksAndMessages(null)
         numberHandler.removeCallbacksAndMessages(null)
         tabSwitchHandler.removeCallbacksAndMessages(null)
         playHandler.removeCallbacksAndMessages(null)
-        player.release()
+        recoveryHandler.removeCallbacksAndMessages(null)
+        player?.release()
+        player = null
     }
 }
