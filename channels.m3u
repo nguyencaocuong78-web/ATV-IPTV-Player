@@ -33,16 +33,10 @@ https://freem3u.xyz/api/live/play.m3u8?vid=190
 #EXTVLCOPT:http-referrer=http://japan.cgntv.net/HD_player_jp.html
 https://d2p4mrcwl6ly4.cloudfront.net/out/v1/8d50f69fdbbf411a8d302743e4263716/CGNWebLiveJP.m3u8
 
-
-
 #EXTINF:-1 tvg-logo="https://channel.rakuten.co.jp/service/img/logo/chlogo-with-number/106_whethernews.png" tvg-country="JP" group-title="🇯🇵| 日本",Weathernews LiVE
 https://rch01e-alive-hls.akamaized.net/38fb45b25cdb05a1/out/v1/4e907bfabc684a1dae10df8431a84d21/index.m3u8
 #EXTINF:-1 tvg-logo="https://channel.rakuten.co.jp/service/img/logo/chlogo-with-number/104_ntvnews.png" tvg-country="JP" tvg-language="jpn" group-title="🇯🇵| 日本",Nippon TV NEWS
 https://cdn-apne1.tsv2.amagi.tv/linear/amg01287-rakutentvjapan-news1hlscmaf-rakutenjp/playlist.m3u8
-
-
-#EXTINF:-1 group-title="🇯🇵| 日本",NHKice/img/logo/chlogo-with-number/106_mbs.png" tvg-country="JP" tvg-language="jpn" group-title="🇯🇵| 日本",MBS News
-https://cdn-uw2-prod.tsv2.amagi.tv/linear/amg01287-rakutentvjapan-news5-cmaf-rakutenjp
 
 #EXTINF:-1 group-title="🇯🇵| 日本",Fuji TV
 https://tv-stream-test.daydreamer-json.cc/stream/bd2dd29080c36c9b01338d329156febe/master.m3u8
