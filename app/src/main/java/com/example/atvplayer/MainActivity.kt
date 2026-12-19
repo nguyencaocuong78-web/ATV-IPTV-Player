@@ -1426,14 +1426,41 @@ class MainActivity : AppCompatActivity() {
                     if (latestTag.isNotEmpty() && latestTag != cleanCurrent && apkDownloadUrl.isNotEmpty()) {
                         withContext(Dispatchers.Main) {
                             if (!isFinishing && !isDestroyed) {
-                                AlertDialog.Builder(this@MainActivity)
-                                    .setTitle("Update available ($latestTag)")
-                                    .setMessage("Current version: $currentVersion\nDownload and install now?")
-                                    .setPositiveButton("Update") { _, _ ->
-                                        downloadAndInstallApk(apkDownloadUrl, "ATV-IPTV-Player-$latestTag.apk")
-                                    }
-                                    .setNegativeButton("Later", null)
-                                    .show()
+                               val dialog = AlertDialog.Builder(this@MainActivity)
+    .setTitle("Update available ($latestTag)")
+    .setMessage("Current version: $currentVersion\nDownload and install now?")
+    .setPositiveButton("Update") { _, _ ->
+        downloadAndInstallApk(apkDownloadUrl, "ATV-IPTV-Player-$latestTag.apk")
+    }
+    .setNegativeButton("Later (10s)", null)
+    .setCancelable(true)
+    .create()
+
+val autoDismissHandler = Handler(Looper.getMainLooper())
+var secondsLeft = 10
+val countdownRunnable = object : Runnable {
+    override fun run() {
+        if (isFinishing || isDestroyed || !dialog.isShowing) return
+        secondsLeft--
+        if (secondsLeft <= 0) {
+            try {
+                dialog.dismiss()
+            } catch (_: Exception) {
+            }
+            return
+        }
+        dialog.getButton(AlertDialog.BUTTON_NEGATIVE)?.text = "Later (${secondsLeft}s)"
+        autoDismissHandler.postDelayed(this, 1000L)
+    }
+}
+
+dialog.setOnShowListener {
+    autoDismissHandler.postDelayed(countdownRunnable, 1000L)
+}
+dialog.setOnDismissListener {
+    autoDismissHandler.removeCallbacksAndMessages(null)
+}
+dialog.show()
                             }
                         }
                     }
