@@ -1,7 +1,35 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
 }
+
+val keystoreProperties = Properties().apply {
+    val propFile = rootProject.file("keystore.properties")
+    if (propFile.exists()) {
+        propFile.inputStream().use { load(it) }
+    }
+}
+
+val keystoreFileEnv = System.getenv("KEYSTORE_FILE")
+    ?: keystoreProperties.getProperty("storeFile")
+    ?: "keystore.jks"
+val keystoreFileCandidate = listOf(
+    file(keystoreFileEnv),
+    project.file(keystoreFileEnv),
+    rootProject.file(keystoreFileEnv)
+).firstOrNull { it.exists() }
+
+val storePasswordVal = System.getenv("KEYSTORE_PASSWORD")
+    ?: keystoreProperties.getProperty("storePassword")
+    ?: ""
+val keyAliasVal = System.getenv("KEY_ALIAS")
+    ?: keystoreProperties.getProperty("keyAlias")
+    ?: ""
+val keyPasswordVal = System.getenv("KEY_PASSWORD")
+    ?: keystoreProperties.getProperty("keyPassword")
+    ?: ""
 
 android {
     namespace = "com.example.atvplayer"
@@ -15,8 +43,23 @@ android {
         versionName = "1.1"
     }
 
+    signingConfigs {
+        create("release") {
+            if (keystoreFileCandidate != null && storePasswordVal.isNotEmpty() && keyAliasVal.isNotEmpty()) {
+                storeFile = keystoreFileCandidate
+                storePassword = storePasswordVal
+                keyAlias = keyAliasVal
+                keyPassword = keyPasswordVal.ifEmpty { storePasswordVal }
+            }
+        }
+    }
+
     buildTypes {
         release {
+            val releaseConfig = signingConfigs.getByName("release")
+            if (releaseConfig.storeFile != null) {
+                signingConfig = releaseConfig
+            }
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
