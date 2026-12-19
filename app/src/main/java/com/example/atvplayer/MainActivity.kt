@@ -1370,4 +1370,379 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun loadFavorites() {
-        val saved = getSharedPreferences("atv_
+        val saved = getSharedPreferences("atv_prefs", Context.MODE_PRIVATE)
+            .getStringSet("favorites", emptySet()) ?: emptySet()
+        favoriteUrls.addAll(saved)
+    }
+
+    private fun showOptionsDialog() {
+        val density = resources.displayMetrics.density
+        val padH = (24 * density).toInt()
+        val padV = (16 * density).toInt()
+        val gap = (10 * density).toInt()
+
+        val layout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(padH, padV, padH, padV)
+        }
+
+        val tvM3uLabel = TextView(this).apply {
+            text = if (isChineseLang) "外部 M3U 链接（留空为默认）：" else "Custom M3U URL (empty = default):"
+            textSize = 13f
+            setPadding(0, 0, 0, gap / 2)
+        }
+
+        val etCustomM3u = EditText(this).apply {
+            hint = "https://example.com/playlist.m3u"
+            setText(
+                getSharedPreferences("atv_prefs", Context.MODE_PRIVATE)
+                    .getString("custom_m3u_url", "")
+                    .orEmpty()
+            )
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+            maxLines = 1
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                bottomMargin = gap
+            }
+        }
+
+        val btnLoadCustomM3u = Button(this).apply {
+            text = if (isChineseLang) "保存并加载此 M3U" else "Save & Load M3U"
+            isAllCaps = false
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                bottomMargin = gap
+            }
+        }
+
+        val btnResetDefaultM3u = Button(this).apply {
+            text = if (isChineseLang) "恢复默认 M3U" else "Reset Default M3U"
+            isAllCaps = false
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                bottomMargin = gap * 2
+            }
+        }
+
+        val btnReload = Button(this).apply {
+            text = getString(R.string.btn_reload)
+            isAllCaps = false
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                bottomMargin = gap
+            }
+        }
+
+        val btnLang = Button(this).apply {
+            text = getString(R.string.btn_lang)
+            isAllCaps = false
+        }
+
+        layout.addView(tvM3uLabel)
+        layout.addView(etCustomM3u)
+        layout.addView(btnLoadCustomM3u)
+        layout.addView(btnResetDefaultM3u)
+        layout.addView(btnReload)
+        layout.addView(btnLang)
+
+        val dialog = AlertDialog.Builder(this)
+            .setTitle(getString(R.string.menu_options))
+            .setView(layout)
+            .create()
+
+        btnLoadCustomM3u.setOnClickListener {
+            val enteredUrl = etCustomM3u.text.toString().trim()
+            if (enteredUrl.isEmpty()) {
+                saveCustomM3uUrl("")
+                fetchChannelsFromRemote(DEFAULT_M3U_URL)
+                dialog.dismiss()
+                return@setOnClickListener
+            }
+            if (!enteredUrl.startsWith("http://", ignoreCase = true) &&
+                !enteredUrl.startsWith("https://", ignoreCase = true)
+            ) {
+                Toast.makeText(
+                    this,
+                    if (isChineseLang) "请输入以 http:// 或 https:// 开头的链接" else "Please enter a URL starting with http:// or https://",
+                    Toast.LENGTH_SHORT
+                ).show()
+                return@setOnClickListener
+            }
+            saveCustomM3uUrl(enteredUrl)
+            fetchChannelsFromRemote(enteredUrl)
+            dialog.dismiss()
+        }
+
+        btnResetDefaultM3u.setOnClickListener {
+            saveCustomM3uUrl("")
+            etCustomM3u.setText("")
+            fetchChannelsFromRemote(DEFAULT_M3U_URL)
+            dialog.dismiss()
+        }
+
+        btnReload.setOnClickListener {
+            fetchChannelsFromRemote(getActiveM3uUrl())
+            dialog.dismiss()
+        }
+
+        btnLang.setOnClickListener {
+            val currentLang = getSharedPreferences("atv_prefs", Context.MODE_PRIVATE)
+                .getString("lang", "en")
+            val nextLang = if (currentLang == "zh") "en" else "zh"
+            getSharedPreferences("atv_prefs", Context.MODE_PRIVATE)
+                .edit().putString("lang", nextLang).apply()
+            dialog.dismiss()
+            recreate()
+        }
+
+        dialog.show()
+    }
+
+    private fun applySavedLocale() {
+        val prefs = getSharedPreferences("atv_prefs", Context.MODE_PRIVATE)
+        val savedLang = prefs.getString("lang", "en") ?: "en"
+        val lang = if (savedLang == "zh") "zh" else "en"
+        isChineseLang = lang == "zh"
+        val locale = if (lang == "zh") Locale.SIMPLIFIED_CHINESE else Locale.ENGLISH
+        Locale.setDefault(locale)
+        val config = Configuration(resources.configuration)
+        config.setLocale(locale)
+        resources.updateConfiguration(config, resources.displayMetrics)
+    }
+
+    private fun checkForApkUpdate() {
+        val repoApiUrl =
+            "https://api.github.com/repos/nguyencaocuong78-web/ATV-IPTV-Player/releases/latest"
+        val currentVersion = packageManager.getPackageInfo(packageName, 0).versionName ?: "1.0"
+
+        lifecycleScope.launch(Dispatchers.IO) {
+            try {
+                val request = Request.Builder()
+                    .url(repoApiUrl)
+                    .header("Accept", "application/vnd.github+json")
+                    .build()
+                httpClient.newCall(request).execute().use { response ->
+                    if (!response.isSuccessful) return@launch
+
+                    val body = response.body?.string() ?: return@launch
+                    val json = JSONObject(body)
+                    val latestTag = json.optString("tag_name", "").removePrefix("v").trim()
+                    val cleanCurrent = currentVersion.removePrefix("v").trim()
+
+                    val assets = json.optJSONArray("assets")
+                    var releaseApkUrl = ""
+                    var fallbackApkUrl = ""
+                    if (assets != null) {
+                        for (i in 0 until assets.length()) {
+                            val asset = assets.getJSONObject(i)
+                            val downloadUrl = asset.optString("browser_download_url", "")
+                            val name = asset.optString("name", "").lowercase(Locale.ROOT)
+                            if (downloadUrl.endsWith(".apk", ignoreCase = true)) {
+                                if (fallbackApkUrl.isEmpty()) fallbackApkUrl = downloadUrl
+                                if (name.contains("release") && !name.contains("debug")) {
+                                    releaseApkUrl = downloadUrl
+                                    break
+                                }
+                            }
+                        }
+                    }
+                    val apkDownloadUrl = releaseApkUrl.ifEmpty { fallbackApkUrl }
+
+                    if (latestTag.isNotEmpty() && latestTag != cleanCurrent && apkDownloadUrl.isNotEmpty()) {
+                        withContext(Dispatchers.Main) {
+                            if (!isFinishing && !isDestroyed) {
+                                val dialog = AlertDialog.Builder(this@MainActivity)
+                                    .setTitle("Update available ($latestTag)")
+                                    .setMessage("Current version: $currentVersion\nDownload and install now?")
+                                    .setPositiveButton("Update") { _, _ ->
+                                        downloadAndInstallApk(apkDownloadUrl, "ATV-IPTV-Player-$latestTag.apk")
+                                    }
+                                    .setNegativeButton("Later (10s)", null)
+                                    .setCancelable(true)
+                                    .create()
+
+                                val autoDismissHandler = Handler(Looper.getMainLooper())
+                                var secondsLeft = 10
+                                val countdownRunnable = object : Runnable {
+                                    override fun run() {
+                                        if (isFinishing || isDestroyed || !dialog.isShowing) return
+                                        secondsLeft--
+                                        if (secondsLeft <= 0) {
+                                            try {
+                                                dialog.dismiss()
+                                            } catch (_: Exception) {
+                                            }
+                                            return
+                                        }
+                                        dialog.getButton(AlertDialog.BUTTON_NEGATIVE)?.text = "Later (${secondsLeft}s)"
+                                        autoDismissHandler.postDelayed(this, 1000L)
+                                    }
+                                }
+
+                                dialog.setOnShowListener {
+                                    autoDismissHandler.postDelayed(countdownRunnable, 1000L)
+                                }
+                                dialog.setOnDismissListener {
+                                    autoDismissHandler.removeCallbacksAndMessages(null)
+                                }
+                                dialog.show()
+                            }
+                        }
+                    }
+                }
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    private fun downloadAndInstallApk(apkUrl: String, fileName: String) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+            !packageManager.canRequestPackageInstalls()
+        ) {
+            Toast.makeText(
+                this,
+                "Please enable Install unknown apps permission",
+                Toast.LENGTH_LONG
+            ).show()
+            val intent = Intent(
+                Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                Uri.parse("package:$packageName")
+            )
+            startActivity(intent)
+            return
+        }
+
+        val targetDir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: return
+        if (!targetDir.exists()) targetDir.mkdirs()
+
+        val apkFile = File(targetDir, fileName)
+        if (apkFile.exists()) apkFile.delete()
+
+        Toast.makeText(this, "Downloading update...", Toast.LENGTH_SHORT).show()
+
+        appScope.launch(Dispatchers.IO) {
+            try {
+                val request = Request.Builder()
+                    .url(apkUrl)
+                    .header("User-Agent", "ATV-IPTV-Player")
+                    .build()
+                httpClient.newCall(request).execute().use { response ->
+                    val responseBody = response.body
+                    if (!response.isSuccessful || responseBody == null) return@launch
+
+                    responseBody.byteStream().use { input ->
+                        apkFile.outputStream().use { output ->
+                            input.copyTo(output)
+                        }
+                    }
+                }
+
+                if (!apkFile.exists() || apkFile.length() < 100_000L) return@launch
+
+                withContext(Dispatchers.Main) {
+                    if (!isFinishing && !isDestroyed) {
+                        launchApkInstaller(apkFile)
+                    }
+                }
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    private fun launchApkInstaller(apkFile: File) {
+        try {
+            val apkUri: Uri = FileProvider.getUriForFile(
+                this,
+                "${packageName}.provider",
+                apkFile
+            )
+
+            val installIntent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(apkUri, "application/vnd.android.package-archive")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+
+            val resolvedActivities = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                packageManager.queryIntentActivities(
+                    installIntent,
+                    PackageManager.ResolveInfoFlags.of(PackageManager.MATCH_DEFAULT_ONLY.toLong())
+                )
+            } else {
+                @Suppress("DEPRECATION")
+                packageManager.queryIntentActivities(installIntent, PackageManager.MATCH_DEFAULT_ONLY)
+            }
+
+            for (resolveInfo in resolvedActivities) {
+                grantUriPermission(
+                    resolveInfo.activityInfo.packageName,
+                    apkUri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+            }
+
+            startActivity(installIntent)
+        } catch (_: Exception) {
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        if (isFirstLaunch) {
+            isFirstLaunch = false
+            return
+        }
+        val ch = resumeChannelOnStart ?: activeChannel ?: return
+        if (!wasPlayingBeforeBackground) return
+
+        activeChannel = ch
+        retryCount = 0
+        consecutiveAutoSkips = 0
+        executePlayChannel(ch, isRetry = false)
+    }
+
+    override fun onStop() {
+        super.onStop()
+        val p = player
+        wasPlayingBeforeBackground =
+            activeChannel != null && (p?.isPlaying == true || p?.playWhenReady == true || loaderOverlay.visibility == View.VISIBLE)
+        resumeChannelOnStart = activeChannel
+
+        cancelRecoveryTimers()
+        pendingPlayRunnable?.let { playHandler.removeCallbacks(it) }
+        loaderOverlay.visibility = View.GONE
+        p?.pause()
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        networkDebounceRunnable?.let { recoveryHandler.removeCallbacks(it) }
+        networkCallback?.let {
+            try {
+                connectivityManager?.unregisterNetworkCallback(it)
+            } catch (_: Exception) {
+            }
+        }
+        networkCallback = null
+        cancelBottomOverlayTimer()
+        cancelRecoveryTimers()
+        pendingTabApplyRunnable?.let { tabSwitchHandler.removeCallbacks(it) }
+        pendingPlayRunnable?.let { playHandler.removeCallbacks(it) }
+        overlayHandler.removeCallbacksAndMessages(null)
+        numberHandler.removeCallbacksAndMessages(null)
+        tabSwitchHandler.removeCallbacksAndMessages(null)
+        playHandler.removeCallbacksAndMessages(null)
+        recoveryHandler.removeCallbacksAndMessages(null)
+        player?.release()
+        player = null
+    }
+}
