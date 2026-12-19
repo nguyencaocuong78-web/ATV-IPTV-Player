@@ -81,7 +81,7 @@ object M3uParser {
                 pendingLogo = extractAttribute(attrsPart, "tvg-logo")
                 pendingTvgId = extractAttribute(attrsPart, "tvg-id")
                 val parsedGroup = extractAttribute(attrsPart, "group-title").trim()
-                pendingGroup = if (parsedGroup.isNotEmpty()) parsedGroup else "General"
+                pendingGroup = parsedGroup.ifEmpty { "General" }
                 continue
             }
 
