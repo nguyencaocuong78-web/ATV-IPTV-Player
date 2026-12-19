@@ -17,7 +17,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="center"
-        android:background="#CC14171D"
+        android:background="#F214171D"
         android:paddingHorizontal="36dp"
         android:paddingVertical="18dp"
         android:textColor="#00E676"
@@ -31,7 +31,7 @@
         android:layout_width="420dp"
         android:layout_height="match_parent"
         android:layout_gravity="start"
-        android:background="#F5F6F8"
+        android:background="@drawable/bg_drawer_translucent"
         android:orientation="vertical"
         android:padding="12dp"
         android:visibility="visible">
@@ -39,8 +39,9 @@
         <HorizontalScrollView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:scrollbars="none"
-            android:layout_marginBottom="8dp">
+            android:layout_marginBottom="8dp"
+            android:scrollbars="none">
+
             <LinearLayout
                 android:id="@+id/groupContainer"
                 android:layout_width="wrap_content"
@@ -68,11 +69,11 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="52dp"
-            android:background="#D91C1F26"
+            android:layout_marginBottom="10dp"
+            android:background="#F51C1F26"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingHorizontal="16dp"
-            android:layout_marginBottom="10dp">
+            android:paddingHorizontal="16dp">
 
             <Button
                 android:id="@+id/btnSubtitle"
@@ -81,8 +82,8 @@
                 android:layout_weight="1"
                 android:background="?android:attr/selectableItemBackground"
                 android:text="@string/menu_subtitle"
-                android:textColor="#FFFFFF"
-                android:textAllCaps="false" />
+                android:textAllCaps="false"
+                android:textColor="#FFFFFF" />
 
             <Button
                 android:id="@+id/btnEpg"
@@ -91,18 +92,18 @@
                 android:layout_weight="1"
                 android:background="?android:attr/selectableItemBackground"
                 android:text="@string/menu_epg"
-                android:textColor="#FFFFFF"
-                android:textAllCaps="false" />
+                android:textAllCaps="false"
+                android:textColor="#FFFFFF" />
 
             <Button
                 android:id="@+id/btnFavorite"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                background="?android:attr/selectableItemBackground"
+                android:background="?android:attr/selectableItemBackground"
                 android:text="@string/menu_favorite"
-                android:textColor="#FFFFFF"
-                android:textAllCaps="false" />
+                android:textAllCaps="false"
+                android:textColor="#FFFFFF" />
 
             <Button
                 android:id="@+id/btnOptions"
@@ -111,14 +112,14 @@
                 android:layout_weight="1"
                 android:background="?android:attr/selectableItemBackground"
                 android:text="@string/menu_options"
-                android:textColor="#FFFFFF"
-                android:textAllCaps="false" />
+                android:textAllCaps="false"
+                android:textColor="#FFFFFF" />
         </LinearLayout>
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="68dp"
-            android:background="#E614171D"
+            android:background="#FA14171D"
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:paddingHorizontal="20dp">
@@ -127,18 +128,18 @@
                 android:id="@+id/tvCurrentNumber"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_marginEnd="16dp"
                 android:text=""
                 android:textColor="#FFFFFF"
                 android:textSize="26sp"
-                android:textStyle="bold"
-                android:layout_marginEnd="16dp" />
+                android:textStyle="bold" />
 
             <ImageView
                 android:id="@+id/ivCurrentLogo"
                 android:layout_width="48dp"
                 android:layout_height="48dp"
-                android:scaleType="fitCenter"
-                android:layout_marginEnd="16dp" />
+                android:layout_marginEnd="16dp"
+                android:scaleType="fitCenter" />
 
             <LinearLayout
                 android:layout_width="0dp"
