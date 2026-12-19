@@ -14,11 +14,12 @@ val keystoreProperties = Properties().apply {
 
 val keystoreFileEnv = System.getenv("KEYSTORE_FILE")
     ?: keystoreProperties.getProperty("storeFile")
-    ?: "keystore.jks"
+    ?: "app/keystore.jks"
+
 val keystoreFileCandidate = listOf(
-    file(keystoreFileEnv),
+    rootProject.file(keystoreFileEnv),
     project.file(keystoreFileEnv),
-    rootProject.file(keystoreFileEnv)
+    file(keystoreFileEnv)
 ).firstOrNull { it.exists() }
 
 val storePasswordVal = System.getenv("KEYSTORE_PASSWORD")
