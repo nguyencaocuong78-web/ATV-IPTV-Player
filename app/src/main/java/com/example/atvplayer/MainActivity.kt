@@ -74,6 +74,13 @@ class MainActivity : AppCompatActivity() {
     private lateinit var groupContainer: LinearLayout
     private lateinit var tvNumberInput: TextView
     private lateinit var tvStreamQuality: TextView
+    private lateinit var touchChannelBar: LinearLayout
+    private val touchBarHandler = Handler(Looper.getMainLooper())
+    private val hideTouchBarRunnable = Runnable {
+        if (!isFinishing && !isDestroyed && ::touchChannelBar.isInitialized) {
+            touchChannelBar.visibility = View.GONE
+        }
+    }
     private lateinit var adapter: ChannelAdapter
 
     private lateinit var loaderOverlay: LinearLayout
@@ -159,6 +166,56 @@ class MainActivity : AppCompatActivity() {
         setContentView(R.layout.activity_main)
 
         initViews()
+        private fun isAndroidTvDevice(): Boolean {
+        val uiModeManager = getSystemService(Context.UI_MODE_SERVICE) as? android.app.UiModeManager
+        return uiModeManager?.currentModeType == Configuration.UI_MODE_TYPE_TELEVISION
+    }
+
+    private fun showTouchChannelBarTemporarily() {
+        if (isAndroidTvDevice()) return
+        touchChannelBar.visibility = View.VISIBLE
+        touchBarHandler.removeCallbacks(hideTouchBarRunnable)
+        touchBarHandler.postDelayed(hideTouchBarRunnable, 5000L)
+    }
+
+    private fun setupTouchControls() {
+        touchChannelBar = findViewById(R.id.touchChannelBar)
+        if (isAndroidTvDevice()) {
+            touchChannelBar.visibility = View.GONE
+            return
+        }
+
+        findViewById<Button>(R.id.btnTouchPrev).setOnClickListener {
+            switchChannelByOffset(-1)
+            showTouchChannelBarTemporarily()
+        }
+        findViewById<Button>(R.id.btnTouchNext).setOnClickListener {
+            switchChannelByOffset(1)
+            showTouchChannelBarTemporarily()
+        }
+        findViewById<Button>(R.id.btnTouchList).setOnClickListener {
+            if (leftDrawer.visibility == View.VISIBLE) {
+                hideAllMenus()
+            } else {
+                openChannelDrawer()
+            }
+            showTouchChannelBarTemporarily()
+        }
+
+        // Chạm vào vùng video trên điện thoại để bật/tắt nhanh cụm nút
+        playerView.setOnClickListener {
+            if (leftDrawer.visibility == View.VISIBLE || bottomOverlay.visibility == View.VISIBLE) {
+                hideAllMenus()
+            } else if (touchChannelBar.visibility == View.VISIBLE) {
+                touchChannelBar.visibility = View.GONE
+            } else {
+                showTouchChannelBarTemporarily()
+            }
+        }
+
+        // Hiện sẵn lúc mới mở app trên điện thoại
+        showTouchChannelBarTemporarily()
+    }
         setupLoaderOverlay()
         setupNetworkBanner()
         registerNetworkMonitor()
@@ -1744,5 +1801,6 @@ class MainActivity : AppCompatActivity() {
         recoveryHandler.removeCallbacksAndMessages(null)
         player?.release()
         player = null
+        touchBarHandler.removeCallbacksAndMessages(null)
     }
 }
