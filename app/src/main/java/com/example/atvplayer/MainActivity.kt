@@ -90,6 +90,9 @@ class MainActivity : AppCompatActivity() {
     private var pendingNetworkRecoveryChannel: Channel? = null
     private var tvNetworkBanner: TextView? = null
 
+    private var pendingLaunchChannelUrl: String? = null
+    private val recentChannelUrls = mutableListOf<String>()
+
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val overlayHandler = Handler(Looper.getMainLooper())
     private val numberHandler = Handler(Looper.getMainLooper())
@@ -169,6 +172,9 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
+        pendingLaunchChannelUrl = extractChannelUrlFromIntent(intent)
+        loadRecentChannels()
+
         initViews()
         setupLoaderOverlay()
         setupNetworkBanner()
@@ -178,8 +184,75 @@ class MainActivity : AppCompatActivity() {
         setupTouchControls()
         initPlayer()
         loadFavorites()
+
+        if (isAndroidTvDevice()) {
+            appScope.launch(Dispatchers.IO) {
+                try {
+                    TvHomeChannelHelper.getOrCreateRecentChannel(applicationContext)
+                } catch (_: Exception) {
+                }
+            }
+        }
+
         fetchChannelsFromRemote(getActiveM3uUrl())
         checkForApkUpdate()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        val url = extractChannelUrlFromIntent(intent) ?: return
+        pendingLaunchChannelUrl = url
+        val target = allChannels.find { it.url == url }
+        if (target != null) {
+            pendingLaunchChannelUrl = null
+            consecutiveAutoSkips = 0
+            playChannel(target, keepCurrentTab = false, debounceMs = 0L)
+        }
+    }
+
+    private fun extractChannelUrlFromIntent(intent: Intent?): String? {
+        val data = intent?.data ?: return null
+        if (data.scheme == "atvplayer" && data.host == "channel") {
+            return data.getQueryParameter("url")?.trim()?.takeIf { it.isNotEmpty() }
+        }
+        return null
+    }
+
+    private fun loadRecentChannels() {
+        val raw = getSharedPreferences("atv_prefs", Context.MODE_PRIVATE)
+            .getString("recent_channel_urls", "")
+            .orEmpty()
+        recentChannelUrls.clear()
+        if (raw.isNotEmpty()) {
+            recentChannelUrls.addAll(
+                raw.split("\n").map { it.trim() }.filter { it.isNotEmpty() }
+            )
+        }
+    }
+
+    private fun recordRecentChannelAndSyncHome(channel: Channel) {
+        recentChannelUrls.remove(channel.url)
+        recentChannelUrls.add(0, channel.url)
+        while (recentChannelUrls.size > 10) {
+            recentChannelUrls.removeAt(recentChannelUrls.lastIndex)
+        }
+        getSharedPreferences("atv_prefs", Context.MODE_PRIVATE)
+            .edit()
+            .putString("recent_channel_urls", recentChannelUrls.joinToString("\n"))
+            .apply()
+
+        if (!isAndroidTvDevice() || allChannels.isEmpty()) return
+        val byUrl = allChannels.associateBy { it.url }
+        val recentList = recentChannelUrls.mapNotNull { byUrl[it] }
+        if (recentList.isEmpty()) return
+
+        appScope.launch(Dispatchers.IO) {
+            try {
+                TvHomeChannelHelper.updateRecentPrograms(applicationContext, recentList)
+            } catch (_: Exception) {
+            }
+        }
     }
 
     private fun isAndroidTvDevice(): Boolean {
@@ -974,7 +1047,13 @@ class MainActivity : AppCompatActivity() {
                     val lastUrl = prefs.getString("last_channel_url", null)
                     val lastNumber = prefs.getInt("last_channel_number", -1)
 
-                    val channelToResume = allChannels.find { it.url == lastUrl }
+                    val launchUrl = pendingLaunchChannelUrl
+                    pendingLaunchChannelUrl = null
+
+                    val channelToResume = launchUrl?.let { targetUrl ->
+                        allChannels.find { it.url == targetUrl }
+                    }
+                        ?: allChannels.find { it.url == lastUrl }
                         ?: allChannels.find { it.number == lastNumber }
                         ?: allChannels.first()
 
@@ -1258,6 +1337,8 @@ class MainActivity : AppCompatActivity() {
                 .putString("last_channel_url", channel.url)
                 .putInt("last_channel_number", channel.number)
                 .apply()
+
+            recordRecentChannelAndSyncHome(channel)
 
             updateBottomChannelInfo(channel)
             adapter.updateActiveUrl(activeChannel?.url, currentSignalBars)
