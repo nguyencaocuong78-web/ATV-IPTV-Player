@@ -1688,18 +1688,45 @@ class MainActivity : AppCompatActivity() {
             isAllCaps = false
         }
 
+        val btnHolidayTheme = Button(this).apply {
+            text = if (isChineseLang) {
+                if (isHolidayThemeEnabled) "圣诞主题：已开启（点击关闭）" else "圣诞主题：已关闭（点击开启）"
+            } else {
+                if (isHolidayThemeEnabled) "Christmas Theme: ON (Tap to OFF)" else "Christmas Theme: OFF (Tap to ON)"
+            }
+            isAllCaps = false
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                topMargin = gap
+            }
+        }
+
         layout.addView(tvM3uLabel)
         layout.addView(etCustomM3u)
         layout.addView(btnLoadCustomM3u)
         layout.addView(btnResetDefaultM3u)
         layout.addView(btnReload)
         layout.addView(btnLang)
+        layout.addView(btnHolidayTheme)
 
         val dialog = AlertDialog.Builder(this)
             .setTitle(getString(R.string.menu_options))
             .setView(layout)
             .create()
-
+            
+        btnHolidayTheme.setOnClickListener {
+            val nextState = !isHolidayThemeEnabled
+            getSharedPreferences("atv_prefs", Context.MODE_PRIVATE)
+                .edit()
+                .putBoolean("holiday_theme_enabled", nextState)
+                .apply()
+            isHolidayThemeEnabled = nextState
+            dialog.dismiss()
+            recreate()
+        }
+        
         btnLoadCustomM3u.setOnClickListener {
             val enteredUrl = etCustomM3u.text.toString().trim()
             if (enteredUrl.isEmpty()) {
