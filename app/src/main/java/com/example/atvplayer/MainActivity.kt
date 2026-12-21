@@ -112,6 +112,33 @@ class MainActivity : AppCompatActivity() {
     private var isFirstLaunch = true
     private var wasPlayingBeforeBackground = false
     private var resumeChannelOnStart: Channel? = null
+    private var isHolidayThemeEnabled = true
+
+    private fun resolveHolidayThemeDefault(): Boolean {
+        val prefs = getSharedPreferences("atv_prefs", Context.MODE_PRIVATE)
+        if (prefs.contains("holiday_theme_enabled")) {
+            return prefs.getBoolean("holiday_theme_enabled", true)
+        }
+        val month = java.util.Calendar.getInstance().get(java.util.Calendar.MONTH)
+        return month == java.util.Calendar.DECEMBER
+    }
+    private fun themeFocusFillColor(): Int =
+        if (isHolidayThemeEnabled) Color.parseColor("#C62828") else Color.parseColor("#1E88E5")
+
+    private fun themeFocusStrokeColor(): Int =
+        if (isHolidayThemeEnabled) Color.parseColor("#FFD54F") else Color.WHITE
+
+    private fun themeSelectedFillColor(): Int =
+        if (isHolidayThemeEnabled) Color.parseColor("#FFF8E1") else Color.WHITE
+
+    private fun themeSelectedStrokeColor(): Int =
+        if (isHolidayThemeEnabled) Color.parseColor("#2E7D32") else Color.parseColor("#1E88E5")
+
+    private fun themeDrawerStrokeColor(): Int =
+        if (isHolidayThemeEnabled) Color.parseColor("#88FFD54F") else Color.parseColor("#40FFFFFF")
+
+    private fun themeLoaderStrokeColor(): Int =
+        if (isHolidayThemeEnabled) Color.parseColor("#AAFF5252") else Color.parseColor("#66FFFFFF")
 
     private val hideTouchBarRunnable = Runnable {
         if (!isFinishing && !isDestroyed && ::touchChannelBar.isInitialized) {
@@ -496,7 +523,7 @@ class MainActivity : AppCompatActivity() {
                 shape = GradientDrawable.RECTANGLE
                 cornerRadius = 12f * density
                 setColor(Color.parseColor("#CC0D1321"))
-                setStroke((1.5f * density).toInt(), Color.parseColor("#66FFFFFF"))
+                setStroke((1.5f * density).toInt(), themeLoaderStrokeColor())
             }
             layoutParams = FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.WRAP_CONTENT,
@@ -605,7 +632,7 @@ class MainActivity : AppCompatActivity() {
                             setColor(if (focused) Color.parseColor("#FFF3EC") else Color.parseColor("#F5D6C6"))
                             setStroke(
                                 ((if (focused) 3f else 1.5f) * density).toInt(),
-                                if (focused) Color.parseColor("#1E88E5") else Color.TRANSPARENT
+                                if (focused) themeFocusFillColor() else Color.TRANSPARENT
                             )
                         } else {
                             setColor(if (focused) Color.parseColor("#8A94A6") else Color.parseColor("#5F6775"))
@@ -680,7 +707,12 @@ class MainActivity : AppCompatActivity() {
         tvNumberInput = findViewById(R.id.tvNumberInput)
         tvStreamQuality = findViewById(R.id.tvStreamQuality)
 
-        leftDrawer.setBackgroundResource(R.drawable.bg_drawer_translucent)
+        val drawerDensity = resources.displayMetrics.density
+        leftDrawer.background = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            setColor(Color.parseColor("#F2090D16"))
+            setStroke((1.5f * drawerDensity).toInt(), themeDrawerStrokeColor())
+        }
         leftDrawer.layoutParams = leftDrawer.layoutParams.apply {
             width = ViewGroup.LayoutParams.WRAP_CONTENT
         }
@@ -779,7 +811,7 @@ class MainActivity : AppCompatActivity() {
                 val focusBg = GradientDrawable().apply {
                     shape = GradientDrawable.RECTANGLE
                     cornerRadius = 8f * density
-                    setColor(if (hasFocus) Color.parseColor("#E61E88E5") else Color.parseColor("#CC1B263B"))
+                    setColor(if (hasFocus) themeFocusFillColor() else Color.parseColor("#CC1B263B"))
                     setStroke(
                         strokeWidthPx,
                         if (hasFocus) Color.WHITE else Color.parseColor("#80FFFFFF")
@@ -1139,12 +1171,12 @@ class MainActivity : AppCompatActivity() {
             cornerRadius = 6f * density
             when {
                 hasFocus -> {
-                    setColor(Color.parseColor("#1E88E5"))
-                    setStroke((2.5f * density).toInt(), Color.WHITE)
+                    setColor(themeFocusFillColor())
+                    setStroke((2.5f * density).toInt(), themeFocusStrokeColor())
                 }
                 isSelected -> {
-                    setColor(Color.parseColor("#FFFFFF"))
-                    setStroke((2f * density).toInt(), Color.parseColor("#1E88E5"))
+                    setColor(themeSelectedFillColor())
+                    setStroke((2f * density).toInt(), themeSelectedStrokeColor())
                 }
                 else -> {
                     setColor(Color.parseColor("#B3161F30"))
