@@ -166,7 +166,17 @@ class MainActivity : AppCompatActivity() {
         setContentView(R.layout.activity_main)
 
         initViews()
-        private fun isAndroidTvDevice(): Boolean {
+        setupLoaderOverlay()
+        setupNetworkBanner()
+        registerNetworkMonitor()
+        setupBackHandler()
+        hideAllMenus()
+        initPlayer()
+        loadFavorites()
+        fetchChannelsFromRemote(getActiveM3uUrl())
+        checkForApkUpdate()
+    }
+ private fun isAndroidTvDevice(): Boolean {
         val uiModeManager = getSystemService(Context.UI_MODE_SERVICE) as? android.app.UiModeManager
         return uiModeManager?.currentModeType == Configuration.UI_MODE_TYPE_TELEVISION
     }
@@ -216,17 +226,6 @@ class MainActivity : AppCompatActivity() {
         // Hiện sẵn lúc mới mở app trên điện thoại
         showTouchChannelBarTemporarily()
     }
-        setupLoaderOverlay()
-        setupNetworkBanner()
-        registerNetworkMonitor()
-        setupBackHandler()
-        hideAllMenus()
-        initPlayer()
-        loadFavorites()
-        fetchChannelsFromRemote(getActiveM3uUrl())
-        checkForApkUpdate()
-    }
-
     private fun isOnlineNow(): Boolean {
         val cm = connectivityManager ?: (getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager).also {
             connectivityManager = it
