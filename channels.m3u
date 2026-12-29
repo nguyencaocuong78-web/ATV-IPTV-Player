@@ -371,6 +371,11 @@ https://vtvgolive-sctvdrm.vtvdigital.vn/manifest/vtv4/master.m3u8
 https://livesct.vtvprime.vn/Live_DASHDRM1/VTV4_HD/manifest.mpd
 
 #EXTINF:-1 group-title="🇻🇳| VTV" tvg-logo="https://i.imgur.com/7qPKNFU.png",VTV5
+#EXTVLCOPT:http-user-agent=Dalvik/2.1.0
+#KODIPROP:inputstream.adaptive.manifest_type=mpd
+#KODIPROP:inputstream.adaptive.license_type=clearkey
+#KODIPROP:inputstream.adaptive.license_key=a7c942778e874d43be92b8d0a0cd11b4:6d54358306571658ffdb952c6560688b
+https://livevlisctcdnw.seenow.vn/livesnv2/VTV5_HD/manifest.mpd
 
 #EXTINF:-1 group-title="🇻🇳| VTV" tvg-logo="https://raw.githubusercontent.com/ntd249/logochannel/refs/heads/main/VTV6.png",VTV6
 https://vtvgolivepre-vtv02.vtvdigital.vn/hls/vtv/live/vtv6__vtv720p-h264/index.m3u8
@@ -403,6 +408,7 @@ https://freem3u.xyz/api/live/play.m3u8?vid=190
 
 #EXTINF:-1 tvg-logo="https://i.imgur.com/pL4NqYO.png" group-title="🇻🇳| VN",Ninh Bình
 https://live.mediatech.vn/live/28597f8fd7ea5064d0f84ab00b3699dfd86/playlist.m3u8
-
+#EXTINF:-1 tvg-logo="https://i.imgur.com/UwTCbZ5.png" group-title="🇻🇳| VN",Thanh Hóa
+http://123.31.36.68/live.m3u8?c=vstv525&q=sd&type=tv&location=NA&pkg=pkg12.hni
 #EXTINF:-1 tvg-logo="https://i.imgur.com/FLvFSLS.png" group-title="🇻🇳| VN",Nghệ An
 https://live.mediatech.vn/live/2859591eef2e92249b682db021f4247c364/playlist.m3u8
