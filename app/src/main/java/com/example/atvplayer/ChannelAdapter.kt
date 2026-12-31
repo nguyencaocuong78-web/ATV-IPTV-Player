@@ -23,17 +23,8 @@ class ChannelAdapter(
         private const val PAYLOAD_PLAY_STATE = "payload_play_state"
     }
 
-    init {
-        setHasStableIds(true)
-    }
-
     private var playingUrl: String? = null
     private var signalBars: Int = 3
-
-    override fun getItemId(position: Int): Long {
-        val ch = getItem(position)
-        return "${ch.number}_${ch.url}".hashCode().toLong()
-    }
 
     fun updateData(
         newItems: List<Channel>,
