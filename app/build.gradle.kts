@@ -86,6 +86,9 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
     implementation("androidx.tvprovider:tvprovider:1.1.0")
+    dependencies {
+    implementation("androidx.leanback:leanback:1.0.0")
+}
 
     // Media3 (ExoPlayer + DASH + HLS + SS + OkHttp + DRM)
     val media3Version = "1.4.1"
