@@ -4,6 +4,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import org.json.JSONObject
+import java.net.URLDecoder
 import java.util.concurrent.TimeUnit
 
 object M3uParser {
@@ -42,20 +44,22 @@ object M3uParser {
         var pendingLogo = ""
         var pendingGroup = "General"
         var pendingTvgId = ""
-        var pendingUserAgent = ""
-        var pendingReferrer = ""
+        var pendingCatchupSource = ""
+        var pendingManifestType = ""
         var pendingLicenseType = ""
         var pendingLicenseKey = ""
+        val pendingHeaders = LinkedHashMap<String, String>()
 
         fun resetPending() {
             pendingName = null
             pendingLogo = ""
             pendingGroup = "General"
             pendingTvgId = ""
-            pendingUserAgent = ""
-            pendingReferrer = ""
+            pendingCatchupSource = ""
+            pendingManifestType = ""
             pendingLicenseType = ""
             pendingLicenseKey = ""
+            pendingHeaders.clear()
         }
 
         var channelCounter = 1
@@ -80,6 +84,7 @@ object M3uParser {
                 pendingName = rawName.ifEmpty { "Channel $channelCounter" }
                 pendingLogo = extractAttribute(attrsPart, "tvg-logo")
                 pendingTvgId = extractAttribute(attrsPart, "tvg-id")
+                pendingCatchupSource = extractAttribute(attrsPart, "catchup-source")
                 val parsedGroup = extractAttribute(attrsPart, "group-title").trim()
                 pendingGroup = parsedGroup.ifEmpty { "General" }
                 continue
@@ -87,26 +92,37 @@ object M3uParser {
 
             if (line.startsWith("#EXTVLCOPT:", ignoreCase = true)) {
                 val opt = line.substringAfter(":", "").trim()
-                when {
-                    opt.startsWith("http-user-agent=", ignoreCase = true) -> {
-                        pendingUserAgent = opt.substringAfter("=").trim()
-                    }
-                    opt.startsWith("http-referrer=", ignoreCase = true) ||
-                        opt.startsWith("http-referer=", ignoreCase = true) -> {
-                        pendingReferrer = opt.substringAfter("=").trim()
+                val eqIdx = opt.indexOf('=')
+                if (eqIdx > 0) {
+                    val key = opt.substring(0, eqIdx).trim().lowercase()
+                    val value = opt.substring(eqIdx + 1).trim()
+                    when (key) {
+                        "http-user-agent" -> pendingHeaders["User-Agent"] = value
+                        "http-referrer", "http-referer" -> pendingHeaders["Referer"] = value
+                        "http-origin" -> pendingHeaders["Origin"] = value
+                        "http-cookie" -> pendingHeaders["Cookie"] = value
                     }
                 }
                 continue
             }
 
+            if (line.startsWith("#EXTHTTP:", ignoreCase = true)) {
+                val jsonRaw = line.substringAfter(":", "").trim()
+                parseJsonHeadersInto(jsonRaw, pendingHeaders)
+                continue
+            }
+
             if (line.startsWith("#KODIPROP:", ignoreCase = true)) {
                 val prop = line.substringAfter(":", "").trim()
-                when {
-                    prop.startsWith("inputstream.adaptive.license_type=", ignoreCase = true) -> {
-                        pendingLicenseType = prop.substringAfter("=").trim()
-                    }
-                    prop.startsWith("inputstream.adaptive.license_key=", ignoreCase = true) -> {
-                        pendingLicenseKey = prop.substringAfter("=").trim()
+                val eqIdx = prop.indexOf('=')
+                if (eqIdx > 0) {
+                    val key = prop.substring(0, eqIdx).trim().lowercase()
+                    val value = prop.substring(eqIdx + 1).trim()
+                    when (key) {
+                        "inputstream.adaptive.manifest_type" -> pendingManifestType = value
+                        "inputstream.adaptive.license_type" -> pendingLicenseType = value
+                        "inputstream.adaptive.license_key" -> pendingLicenseKey = value
+                        "inputstream.adaptive.stream_headers" -> parsePipeOrQueryHeadersInto(value, pendingHeaders)
                     }
                 }
                 continue
@@ -121,12 +137,18 @@ object M3uParser {
                 continue
             }
 
-            val cleanUrl = line.removeSuffix("#").trim()
-            if (cleanUrl.startsWith("http://", ignoreCase = true) ||
-                cleanUrl.startsWith("https://", ignoreCase = true) ||
-                cleanUrl.startsWith("rtsp://", ignoreCase = true) ||
-                cleanUrl.startsWith("rtmp://", ignoreCase = true)
+            val rawUrl = line.removeSuffix("#").trim()
+            if (rawUrl.startsWith("http://", ignoreCase = true) ||
+                rawUrl.startsWith("https://", ignoreCase = true) ||
+                rawUrl.startsWith("rtsp://", ignoreCase = true) ||
+                rawUrl.startsWith("rtmp://", ignoreCase = true)
             ) {
+                val (cleanUrl, pipeHeaders) = splitUrlAndPipeHeaders(rawUrl)
+                val mergedHeaders = LinkedHashMap<String, String>().apply {
+                    putAll(pendingHeaders)
+                    putAll(pipeHeaders)
+                }
+
                 val finalName = pendingName ?: "Channel $channelCounter"
                 channels.add(
                     Channel(
@@ -136,10 +158,13 @@ object M3uParser {
                         logo = pendingLogo,
                         group = pendingGroup,
                         tvgId = pendingTvgId,
-                        userAgent = pendingUserAgent,
-                        referrer = pendingReferrer,
+                        userAgent = mergedHeaders["User-Agent"].orEmpty(),
+                        referrer = mergedHeaders["Referer"].orEmpty(),
                         licenseType = pendingLicenseType,
-                        licenseKey = pendingLicenseKey
+                        licenseKey = pendingLicenseKey,
+                        manifestType = pendingManifestType,
+                        catchupSource = pendingCatchupSource,
+                        headers = mergedHeaders
                     )
                 )
                 resetPending()
@@ -147,6 +172,55 @@ object M3uParser {
         }
 
         return channels
+    }
+
+    private fun splitUrlAndPipeHeaders(rawUrl: String): Pair<String, Map<String, String>> {
+        val pipeIdx = rawUrl.indexOf('|')
+        if (pipeIdx < 0) return rawUrl to emptyMap()
+
+        val baseUrl = rawUrl.substring(0, pipeIdx).trim()
+        val headerPart = rawUrl.substring(pipeIdx + 1).trim()
+        val headers = LinkedHashMap<String, String>()
+        parsePipeOrQueryHeadersInto(headerPart, headers)
+        return baseUrl to headers
+    }
+
+    private fun parsePipeOrQueryHeadersInto(raw: String, target: MutableMap<String, String>) {
+        if (raw.isBlank()) return
+        for (pair in raw.split('&')) {
+            val eq = pair.indexOf('=')
+            if (eq <= 0) continue
+            val k = normalizeHeaderName(URLDecoder.decode(pair.substring(0, eq).trim(), "UTF-8"))
+            val v = pair.substring(eq + 1).trim()
+            if (k.isNotEmpty() && v.isNotEmpty()) {
+                target[k] = v
+            }
+        }
+    }
+
+    private fun parseJsonHeadersInto(jsonRaw: String, target: MutableMap<String, String>) {
+        if (!jsonRaw.startsWith("{")) return
+        try {
+            val obj = JSONObject(jsonRaw)
+            val keys = obj.keys()
+            while (keys.hasNext()) {
+                val rawKey = keys.next()
+                val value = obj.optString(rawKey, "").trim()
+                val k = normalizeHeaderName(rawKey)
+                if (k.isNotEmpty() && value.isNotEmpty()) {
+                    target[k] = value
+                }
+            }
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun normalizeHeaderName(raw: String): String = when (raw.lowercase()) {
+        "user-agent", "useragent", "http-user-agent" -> "User-Agent"
+        "referer", "referrer", "http-referrer", "http-referer" -> "Referer"
+        "origin", "http-origin" -> "Origin"
+        "cookie", "http-cookie" -> "Cookie"
+        else -> raw.trim()
     }
 
     private fun extractAttribute(text: String, attrName: String): String {
