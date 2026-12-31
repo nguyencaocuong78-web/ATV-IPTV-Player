@@ -444,7 +444,9 @@ https://livezenatm.vtvprime.vn/live/data8/VTV9_HD/Live_DASHDRM/VTV9_HD.mpd
 https://livesct.vtvprime.vn/Live_DASHDRM1/VTV10_HD/manifest.mpd
 
 #EXTINF:-1 group-title="🇻🇳| VN" tvg-logo="https://dvtshophcm.com/iptv/logo/htv1.png" ,HTV1
-https://freem3u.xyz/api/live/play.m3u8?vid=190
+https://freem3u.xyz/api/live/play.m3u8
+#EXTINF:-1 tvg-logo="https://dvtshophcm.com/iptv/logo/htv1.png" group-title="🇻🇳| VN",HTV1
+https://1011154949.vnns.net/CDN-FPT/HTV1-SD-ABR/HTV-ABR/HTV1-SD-720p/chunks.m3u8
 
 #EXTINF:-1 tvg-id="ANTV HD" group-title="🇻🇳| VN" tvg-logo="https://freem3u.xyz/static/images/thietyeu/antv.png", ANTV HD
 https://dvtshophcm.com/iptv/tvplus/play.php?ch=antv&ext=.m3u8
@@ -460,6 +462,8 @@ https://live.mediatech.vn/live/28597f8fd7ea5064d0f84ab00b3699dfd86/playlist.m3u8
 
 #EXTINF:-1 group-title="🇻🇳| VN" tvg-logo="https://i.imgur.com/UwTCbZ5.png",Thanh Hóa
 https://live-diaphuong-aws.vtvdigital.vn/Nf6KG3kAYonAIkv6OmStGw/1798740000/aws-dp/thanhhoatv/live/thanhhoatv_720p/chunks.m3u8
+#EXTINF:-1 group-title="🇻🇳| VN" tvg-logo="https://i.imgur.com/UwTCbZ5.png",Thanh Hóa
+http://cdnet-cdn-02.onsports.vn/hls/THANHHOATV/03.m3u8
 
 #EXTINF:-1 group-title="🇻🇳| VN" tvg-logo="https://i.imgur.com/FLvFSLS.png",Nghệ An
 https://live.mediatech.vn/live/2859591eef2e92249b682db021f4247c364/playlist.m3u8
@@ -468,7 +472,10 @@ https://live.mediatech.vn/live/2859591eef2e92249b682db021f4247c364/playlist.m3u8
 https://live.mediatech.vn/live/285aaa79b4b265a457d81bb72bc32e2c114/playlist.m3u8
 
 #EXTINF:-1 group-title="🇻🇳| VN" tvg-logo="https://i.postimg.cc/0j90HbNC/QNg-TV2.png",Quảng Ngãi 2
-https://live.fptplay53.net/epzsd1/quangngai01_hls.smil/chunklist_b2500000.m3u8
+https://ott3.nethubtv.vn/live/bentretv/chunklist_2.m3u8
+
+#EXTINF:-1 group-title="Địa Phương"tvg-logo="https://i.imgur.com/FTyvVYO.png",Quảng Ngãi
+https://live.mediatech.vn/live/285aaa79b4b265a457d81bb72bc32e2c114/playlist.m3u8
 
 #EXTINF:-1 group-title="🇻🇳| VN" tvg-logo="https://i.imgur.com/Je3K25E.png",Hà Nội 1
 https://liveh34.vtvprime.vn/hls/HANOI1TV/index.m3u8
