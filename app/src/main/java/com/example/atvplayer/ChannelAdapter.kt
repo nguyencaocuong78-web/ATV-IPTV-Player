@@ -6,6 +6,8 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.TextView
+import androidx.recyclerview.widget.DiffUtil
+import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import coil.load
 import coil.request.CachePolicy
@@ -13,10 +15,9 @@ import coil.size.Scale
 import java.util.Locale
 
 class ChannelAdapter(
-    private var items: List<Channel>,
     private var isChinese: Boolean = false,
     private val onItemClick: (Channel) -> Unit
-) : RecyclerView.Adapter<ChannelAdapter.ChannelViewHolder>() {
+) : ListAdapter<Channel, ChannelAdapter.ChannelViewHolder>(ChannelDiffCallback()) {
 
     companion object {
         private const val PAYLOAD_PLAY_STATE = "payload_play_state"
@@ -30,21 +31,35 @@ class ChannelAdapter(
     private var signalBars: Int = 3
 
     override fun getItemId(position: Int): Long {
-        val ch = items[position]
-        return (position.toLong() shl 32) xor (ch.url.hashCode().toLong() and 0xFFFFFFFFL)
+        val ch = getItem(position)
+        return "${ch.number}_${ch.url}".hashCode().toLong()
     }
 
     fun updateData(
         newItems: List<Channel>,
         activeUrl: String?,
         bars: Int = signalBars,
-        chinese: Boolean = isChinese
+        chinese: Boolean = isChinese,
+        onCommitted: (() -> Unit)? = null
     ) {
-        items = newItems
+        val oldUrl = playingUrl
+        val oldBars = signalBars
+        val langChanged = isChinese != chinese
+
         playingUrl = activeUrl
         signalBars = bars
         isChinese = chinese
-        notifyDataSetChanged()
+
+        submitList(newItems.toList()) {
+            if (langChanged || oldUrl != activeUrl || oldBars != bars) {
+                currentList.forEachIndexed { index, ch ->
+                    if (langChanged || ch.url == oldUrl || ch.url == activeUrl) {
+                        notifyItemChanged(index, if (langChanged) null else PAYLOAD_PLAY_STATE)
+                    }
+                }
+            }
+            onCommitted?.invoke()
+        }
     }
 
     fun updateActiveUrl(activeUrl: String?, bars: Int = signalBars) {
@@ -53,10 +68,10 @@ class ChannelAdapter(
         playingUrl = activeUrl
         signalBars = bars
 
-        if (items.isEmpty()) return
+        if (currentList.isEmpty()) return
         if (oldUrl == activeUrl && oldBars == bars) return
 
-        items.forEachIndexed { index, channel ->
+        currentList.forEachIndexed { index, channel ->
             if (channel.url == oldUrl || channel.url == activeUrl) {
                 notifyItemChanged(index, PAYLOAD_PLAY_STATE)
             }
@@ -66,9 +81,9 @@ class ChannelAdapter(
     fun updateSignalBars(bars: Int) {
         if (signalBars == bars) return
         signalBars = bars
-        if (items.isEmpty() || playingUrl.isNullOrEmpty()) return
+        if (currentList.isEmpty() || playingUrl.isNullOrEmpty()) return
 
-        items.forEachIndexed { index, channel ->
+        currentList.forEachIndexed { index, channel ->
             if (channel.url == playingUrl) {
                 notifyItemChanged(index, PAYLOAD_PLAY_STATE)
             }
@@ -82,7 +97,7 @@ class ChannelAdapter(
     }
 
     override fun onBindViewHolder(holder: ChannelViewHolder, position: Int) {
-        val channel = items[position]
+        val channel = getItem(position)
         holder.tvNumber.text = String.format(Locale.US, "%02d", channel.number)
         holder.tvName.text = channel.name
         holder.tvGroupTag.text = GroupLocalization.localize(channel.group, isChinese)
@@ -92,8 +107,8 @@ class ChannelAdapter(
 
         holder.itemView.setOnClickListener {
             val pos = holder.bindingAdapterPosition
-            if (pos != RecyclerView.NO_POSITION) {
-                onItemClick(items[pos])
+            if (pos != RecyclerView.NO_POSITION && pos < itemCount) {
+                onItemClick(getItem(pos))
             }
         }
     }
@@ -104,7 +119,7 @@ class ChannelAdapter(
         payloads: MutableList<Any>
     ) {
         if (payloads.contains(PAYLOAD_PLAY_STATE)) {
-            bindPlayState(holder, items[position])
+            bindPlayState(holder, getItem(position))
             return
         }
         super.onBindViewHolder(holder, position, payloads)
@@ -174,7 +189,15 @@ class ChannelAdapter(
         )
     }
 
-    override fun getItemCount(): Int = items.size
+    class ChannelDiffCallback : DiffUtil.ItemCallback<Channel>() {
+        override fun areItemsTheSame(oldItem: Channel, newItem: Channel): Boolean {
+            return oldItem.url == newItem.url && oldItem.number == newItem.number
+        }
+
+        override fun areContentsTheSame(oldItem: Channel, newItem: Channel): Boolean {
+            return oldItem == newItem
+        }
+    }
 
     class ChannelViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
         val tvNumber: TextView = itemView.findViewById(R.id.tvChannelNumber)
