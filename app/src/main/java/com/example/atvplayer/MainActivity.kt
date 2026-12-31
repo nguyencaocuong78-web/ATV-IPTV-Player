@@ -4,7 +4,6 @@ import android.app.AlertDialog
 import android.app.UiModeManager
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
@@ -12,8 +11,6 @@ import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
-import android.net.Uri
-import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -27,12 +24,14 @@ import android.view.ViewGroup
 import android.widget.*
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
+import androidx.leanback.widget.VerticalGridView
 import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
 import androidx.media3.common.VideoSize
 import androidx.media3.datasource.okhttp.OkHttpDataSource
@@ -47,7 +46,6 @@ import androidx.media3.exoplayer.smoothstreaming.SsMediaSource
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.ui.PlayerView
-import androidx.leanback.widget.VerticalGridView
 import androidx.recyclerview.widget.RecyclerView
 import coil.load
 import coil.request.CachePolicy
@@ -172,6 +170,7 @@ class MainActivity : AppCompatActivity() {
 
     private val playlistRepo by lazy { PlaylistRepository(this) }
     private val updateManager by lazy { UpdateManager(httpClient) }
+    private val epgManager by lazy { EpgManager(httpClient) }
 
     private val hideBottomOverlayRunnable = Runnable {
         if (!isFinishing && !isDestroyed && bottomOverlay.visibility == View.VISIBLE) {
@@ -750,18 +749,34 @@ class MainActivity : AppCompatActivity() {
 
         findViewById<Button>(R.id.btnSubtitle).setOnClickListener {
             resetBottomOverlayTimer()
-            toggleSubtitle()
+            showAudioSubtitleDialog()
         }
         findViewById<Button>(R.id.btnEpg).setOnClickListener {
             resetBottomOverlayTimer()
-            val ch = activeChannel
-            val msg = if (ch != null) {
+            val ch = activeChannel ?: return@setOnClickListener
+            val epgUrl = getSharedPreferences("atv_prefs", Context.MODE_PRIVATE)
+                .getString("epg_url", "").orEmpty()
+
+            if (epgUrl.isBlank()) {
                 val grp = GroupLocalization.localize(ch.group, isChineseLang)
-                "EPG: ${ch.name} ($grp)"
-            } else {
-                "EPG: --"
+                Toast.makeText(this, "EPG: ${ch.name} ($grp) — set epg_url in Options", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
             }
-            Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+
+            lifecycleScope.launch {
+                epgManager.loadIfNeeded(epgUrl)
+                val (nowProg, nextProg) = epgManager.getNowAndNext(ch.name)
+                val msg = buildString {
+                    appendLine(ch.name)
+                    appendLine("Now: ${epgManager.formatSlot(nowProg)}")
+                    append("Next: ${epgManager.formatSlot(nextProg)}")
+                }
+                AlertDialog.Builder(this@MainActivity)
+                    .setTitle("EPG")
+                    .setMessage(msg)
+                    .setPositiveButton("OK", null)
+                    .show()
+            }
         }
         findViewById<Button>(R.id.btnFavorite).setOnClickListener {
             resetBottomOverlayTimer()
@@ -1615,15 +1630,46 @@ class MainActivity : AppCompatActivity() {
         }, 1500)
     }
 
-    private fun toggleSubtitle() {
-        subtitleEnabled = !subtitleEnabled
+    private fun showAudioSubtitleDialog() {
         val p = player ?: return
-        val params = p.trackSelectionParameters.buildUpon()
-            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, !subtitleEnabled)
-            .build()
-        p.trackSelectionParameters = params
-        val btn = findViewById<Button>(R.id.btnSubtitle)
-        btn.text = if (subtitleEnabled) "Subtitles: On / 字幕: 开" else getString(R.string.menu_subtitle)
+        val tracks = p.currentTracks
+        val options = mutableListOf<Pair<String, () -> Unit>>()
+
+        options.add("Subtitles: OFF" to {
+            subtitleEnabled = false
+            p.trackSelectionParameters = p.trackSelectionParameters.buildUpon()
+                .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
+                .build()
+        })
+
+        for (group in tracks.groups) {
+            val type = group.type
+            if (type != C.TRACK_TYPE_AUDIO && type != C.TRACK_TYPE_TEXT) continue
+            val prefix = if (type == C.TRACK_TYPE_AUDIO) "Audio" else "Sub"
+            for (i in 0 until group.length) {
+                val fmt = group.getTrackFormat(i)
+                val lang = fmt.language ?: "und"
+                val label = fmt.label?.takeIf { it.isNotBlank() } ?: lang
+                val marker = if (group.isTrackSelected(i)) " [✓]" else ""
+                options.add("$prefix: $label$marker" to {
+                    val builder = p.trackSelectionParameters.buildUpon()
+                        .setTrackTypeDisabled(type, false)
+                        .clearOverridesOfType(type)
+                        .addOverride(TrackSelectionOverride(group.mediaTrackGroup, i))
+                    if (type == C.TRACK_TYPE_TEXT) subtitleEnabled = true
+                    p.trackSelectionParameters = builder.build()
+                })
+            }
+        }
+
+        val labels = options.map { it.first }.toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.menu_subtitle))
+            .setItems(labels) { _, which ->
+                options.getOrNull(which)?.second?.invoke()
+                resetBottomOverlayTimer()
+            }
+            .show()
     }
 
     private fun toggleCurrentFavorite() {
@@ -1655,6 +1701,7 @@ class MainActivity : AppCompatActivity() {
         val padH = (24 * density).toInt()
         val padV = (16 * density).toInt()
         val gap = (10 * density).toInt()
+        val prefs = getSharedPreferences("atv_prefs", Context.MODE_PRIVATE)
 
         val layout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -1680,8 +1727,27 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        val tvEpgLabel = TextView(this).apply {
+            text = if (isChineseLang) "EPG XMLTV 链接：" else "EPG XMLTV URL:"
+            textSize = 13f
+            setPadding(0, 0, 0, gap / 2)
+        }
+
+        val etEpgUrl = EditText(this).apply {
+            hint = "https://example.com/epg.xml"
+            setText(prefs.getString("epg_url", "").orEmpty())
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+            maxLines = 1
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                bottomMargin = gap
+            }
+        }
+
         val btnLoadCustomM3u = Button(this).apply {
-            text = if (isChineseLang) "保存并加载此 M3U" else "Save & Load M3U"
+            text = if (isChineseLang) "保存并加载 M3U / EPG" else "Save & Load M3U / EPG"
             isAllCaps = false
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -1735,6 +1801,8 @@ class MainActivity : AppCompatActivity() {
 
         layout.addView(tvM3uLabel)
         layout.addView(etCustomM3u)
+        layout.addView(tvEpgLabel)
+        layout.addView(etEpgUrl)
         layout.addView(btnLoadCustomM3u)
         layout.addView(btnResetDefaultM3u)
         layout.addView(btnReload)
@@ -1748,16 +1816,16 @@ class MainActivity : AppCompatActivity() {
 
         btnHolidayTheme.setOnClickListener {
             val nextState = !isHolidayThemeEnabled
-            getSharedPreferences("atv_prefs", Context.MODE_PRIVATE)
-                .edit()
-                .putBoolean("holiday_theme_enabled", nextState)
-                .apply()
+            prefs.edit().putBoolean("holiday_theme_enabled", nextState).apply()
             isHolidayThemeEnabled = nextState
             dialog.dismiss()
             recreate()
         }
 
         btnLoadCustomM3u.setOnClickListener {
+            val enteredEpg = etEpgUrl.text.toString().trim()
+            prefs.edit().putString("epg_url", enteredEpg).apply()
+
             val enteredUrl = etCustomM3u.text.toString().trim()
             if (enteredUrl.isEmpty()) {
                 playlistRepo.saveCustomM3uUrl("")
@@ -1793,11 +1861,9 @@ class MainActivity : AppCompatActivity() {
         }
 
         btnLang.setOnClickListener {
-            val currentLang = getSharedPreferences("atv_prefs", Context.MODE_PRIVATE)
-                .getString("lang", "en")
+            val currentLang = prefs.getString("lang", "en")
             val nextLang = if (currentLang == "zh") "en" else "zh"
-            getSharedPreferences("atv_prefs", Context.MODE_PRIVATE)
-                .edit().putString("lang", nextLang).apply()
+            prefs.edit().putString("lang", nextLang).apply()
             dialog.dismiss()
             recreate()
         }
