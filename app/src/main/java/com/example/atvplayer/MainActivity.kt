@@ -1414,13 +1414,14 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun playChannel(
+   private fun playChannel(
         channel: Channel,
         keepCurrentTab: Boolean = false,
         debounceMs: Long = 0L
     ) {
         try {
             cancelRecoveryTimers()
+            pendingPlayRunnable?.let { playHandler.removeCallbacks(it) }
             retryCount = 0
             pendingNetworkRecoveryChannel = null
             activeChannel = channel
