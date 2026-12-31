@@ -30,6 +30,7 @@ import android.widget.*
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.FileProvider
+import androidx.leanback.widget.VerticalGridView
 import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -50,7 +51,6 @@ import androidx.media3.exoplayer.smoothstreaming.SsMediaSource
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.ui.PlayerView
-import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import coil.load
 import coil.request.CachePolicy
@@ -77,7 +77,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var playerView: PlayerView
     private lateinit var leftDrawer: LinearLayout
     private lateinit var bottomOverlay: LinearLayout
-    private lateinit var rvChannels: RecyclerView
+    private lateinit var rvChannels: VerticalGridView
     private lateinit var groupContainer: LinearLayout
     private lateinit var tvNumberInput: TextView
     private lateinit var tvStreamQuality: TextView
@@ -190,7 +190,6 @@ class MainActivity : AppCompatActivity() {
     private var tabKeys = mutableListOf<String>()
     private var currentTabIndex = 0
     private var currentChannelIndex = 0
-    private var focusedChannelUrl: String? = null
     private var activeChannel: Channel? = null
     private var isChineseLang = false
     private var isUpdatingTabSelection = false
@@ -736,13 +735,13 @@ class MainActivity : AppCompatActivity() {
             width = ViewGroup.LayoutParams.WRAP_CONTENT
         }
         rvChannels.layoutParams = rvChannels.layoutParams.apply {
-            val density = resources.displayMetrics.density
-            width = (380 * density).toInt()
+            width = (380 * drawerDensity).toInt()
         }
-        rvChannels.isFocusable = false
-        rvChannels.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
+
+        // Cấu hình chuẩn VerticalGridView của Leanback (giống TiviMate)
+        rvChannels.setNumColumns(1)
         rvChannels.itemAnimator = null
-        rvChannels.setOnFocusChangeListener { _, _ -> }
+        rvChannels.setItemViewCacheSize(24)
 
         val parentOfGroup = groupContainer.parent
         if (parentOfGroup is LinearLayout && groupContainer.parent !is HorizontalScrollView) {
@@ -763,11 +762,8 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        rvChannels.layoutManager = LinearLayoutManager(this)
-        rvChannels.setItemViewCacheSize(20)
         adapter = ChannelAdapter(isChineseLang) { channel ->
             consecutiveAutoSkips = 0
-            focusedChannelUrl = channel.url
             playChannel(channel, keepCurrentTab = true, debounceMs = 0L)
             hideAllMenus()
         }
@@ -874,12 +870,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun createLiveLoadControl(): DefaultLoadControl =
         DefaultLoadControl.Builder()
-            .setBufferDurationsMs(
-                3_000,
-                15_000,
-                1_500,
-                3_000
-            )
+            .setBufferDurationsMs(3_000, 15_000, 1_500, 3_000)
             .setPrioritizeTimeOverSizeThresholds(true)
             .build()
 
@@ -1171,7 +1162,6 @@ class MainActivity : AppCompatActivity() {
                         ?: allChannels.first()
 
                     consecutiveAutoSkips = 0
-                    focusedChannelUrl = channelToResume.url
                     playChannel(channelToResume, keepCurrentTab = true, debounceMs = 0L)
                     hideAllMenus()
                 }
@@ -1303,7 +1293,8 @@ class MainActivity : AppCompatActivity() {
     private fun selectTabByIndex(
         index: Int,
         requestFocusOnTab: Boolean = false,
-        debounceMs: Long = 120L
+        debounceMs: Long = 80L,
+        onCommitted: (() -> Unit)? = null
     ) {
         if (tabKeys.isEmpty() || groupContainer.childCount == 0 || isUpdatingTabSelection) return
         isUpdatingTabSelection = true
@@ -1336,11 +1327,11 @@ class MainActivity : AppCompatActivity() {
                     "FAV" -> allChannels.filter { favoriteUrls.contains(it.url) }
                     else -> allChannels.filter { it.group.trim() == selectedKey }
                 }
-                val shouldScrollTop = requestFocusOnTab
                 adapter.updateData(displayedChannels, activeChannel?.url, currentSignalBars, isChineseLang) {
-                    if (shouldScrollTop && displayedChannels.isNotEmpty()) {
-                        rvChannels.scrollToPosition(0)
+                    if (displayedChannels.isNotEmpty() && !requestFocusOnTab && onCommitted != null) {
+                        rvChannels.selectedPosition = 0
                     }
+                    onCommitted?.invoke()
                 }
             }
             pendingTabApplyRunnable = applyListRunnable
@@ -1527,13 +1518,13 @@ class MainActivity : AppCompatActivity() {
                     val focusedIdx = (focused.tag as? Int) ?: currentTabIndex
                     when (keyCode) {
                         KeyEvent.KEYCODE_DPAD_LEFT -> {
-                            if (event.repeatCount > 3) return true
-                            selectTabByIndex(focusedIdx - 1, requestFocusOnTab = true, debounceMs = 120L)
+                            if (event.repeatCount > 2) return true
+                            selectTabByIndex(focusedIdx - 1, requestFocusOnTab = true, debounceMs = 80L)
                             return true
                         }
                         KeyEvent.KEYCODE_DPAD_RIGHT -> {
-                            if (event.repeatCount > 3) return true
-                            selectTabByIndex(focusedIdx + 1, requestFocusOnTab = true, debounceMs = 120L)
+                            if (event.repeatCount > 2) return true
+                            selectTabByIndex(focusedIdx + 1, requestFocusOnTab = true, debounceMs = 80L)
                             return true
                         }
                         KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> {
@@ -1541,7 +1532,10 @@ class MainActivity : AppCompatActivity() {
                             return true
                         }
                         KeyEvent.KEYCODE_DPAD_DOWN -> {
-                            focusChannelAt(0)
+                            if (displayedChannels.isNotEmpty()) {
+                                rvChannels.selectedPosition = 0
+                                rvChannels.requestFocus()
+                            }
                             return true
                         }
                         KeyEvent.KEYCODE_BACK -> {
@@ -1551,33 +1545,44 @@ class MainActivity : AppCompatActivity() {
                     }
                     return true
                 } else {
+                    // Đang ở trong VerticalGridView:
+                    // - Trái/Phải: đổi tab và giữ focus trong danh sách
+                    // - Lên ở vị trí 0: nhảy lên tab hiện tại
+                    // - Lên/Xuống còn lại: giao 100% cho VerticalGridView tự xử lý mượt như TiviMate
                     when (keyCode) {
                         KeyEvent.KEYCODE_DPAD_LEFT -> {
-                            if (event.repeatCount > 2) return true
-                            switchTabFromChannelList(-1)
+                            if (event.repeatCount == 0) {
+                                selectTabByIndex(currentTabIndex - 1, requestFocusOnTab = false, debounceMs = 0L) {
+                                    if (!isFinishing && !isDestroyed && leftDrawer.visibility == View.VISIBLE) {
+                                        rvChannels.requestFocus()
+                                    }
+                                }
+                            }
                             return true
                         }
                         KeyEvent.KEYCODE_DPAD_RIGHT -> {
-                            if (event.repeatCount > 2) return true
-                            switchTabFromChannelList(1)
+                            if (event.repeatCount == 0) {
+                                selectTabByIndex(currentTabIndex + 1, requestFocusOnTab = false, debounceMs = 0L) {
+                                    if (!isFinishing && !isDestroyed && leftDrawer.visibility == View.VISIBLE) {
+                                        rvChannels.requestFocus()
+                                    }
+                                }
+                            }
                             return true
                         }
-                        KeyEvent.KEYCODE_DPAD_DOWN -> {
-                            return handleChannelListVerticalMove(View.FOCUS_DOWN, event.repeatCount)
-                        }
                         KeyEvent.KEYCODE_DPAD_UP -> {
-                            val currentPos = findCurrentFocusedChannelPosition()
-                            if (currentPos == 0) {
-                                if (event.repeatCount == 0) focusCurrentTab()
+                            if (rvChannels.selectedPosition <= 0 && event.repeatCount == 0) {
+                                focusCurrentTab()
                                 return true
                             }
-                            return handleChannelListVerticalMove(View.FOCUS_UP, event.repeatCount)
+                            return super.dispatchKeyEvent(event)
                         }
                         KeyEvent.KEYCODE_BACK -> {
                             hideAllMenus()
                             return true
                         }
                     }
+                    return super.dispatchKeyEvent(event)
                 }
             }
 
@@ -1609,109 +1614,6 @@ class MainActivity : AppCompatActivity() {
         return super.dispatchKeyEvent(event)
     }
 
-    private fun isDescendantOf(view: View, parent: ViewGroup): Boolean {
-        var cur: View? = view
-        while (cur != null) {
-            if (cur === parent) return true
-            cur = cur.parent as? View
-        }
-        return false
-    }
-
-    private fun switchTabFromChannelList(delta: Int) {
-        if (tabKeys.isEmpty()) return
-        val size = tabKeys.size
-        val nextTab = ((currentTabIndex + delta) % size + size) % size
-        selectTabByIndex(nextTab, requestFocusOnTab = false, debounceMs = 80L)
-        rvChannels.post {
-            if (!isFinishing && !isDestroyed && leftDrawer.visibility == View.VISIBLE) {
-                val targetPos = displayedChannels.indexOfFirst { it.url == focusedChannelUrl }
-                    .takeIf { it >= 0 }
-                    ?: 0
-                focusChannelAt(targetPos)
-            }
-        }
-    }
-
-    private fun findCurrentFocusedChannelPosition(): Int {
-        val current = currentFocus ?: return -1
-        if (!isDescendantOf(current, rvChannels)) return -1
-        val holder = rvChannels.findContainingViewHolder(current) ?: return -1
-        val pos = holder.bindingAdapterPosition
-        if (pos != RecyclerView.NO_POSITION && pos in displayedChannels.indices) {
-            focusedChannelUrl = displayedChannels[pos].url
-            currentChannelIndex = pos
-            return pos
-        }
-        return -1
-    }
-
-    private fun handleChannelListVerticalMove(direction: Int, repeatCount: Int): Boolean {
-        if (displayedChannels.isEmpty()) return true
-        val step = if (direction == View.FOCUS_DOWN) 1 else -1
-        var pos = findCurrentFocusedChannelPosition()
-        if (pos < 0) {
-            pos = displayedChannels.indexOfFirst { it.url == focusedChannelUrl }
-                .takeIf { it >= 0 }
-                ?: currentChannelIndex.coerceIn(0, displayedChannels.lastIndex)
-        }
-
-        val targetPos = (pos + step).coerceIn(0, displayedChannels.lastIndex)
-        if (targetPos == pos) {
-            focusChannelAt(pos)
-            return true
-        }
-
-        currentChannelIndex = targetPos
-        focusedChannelUrl = displayedChannels[targetPos].url
-
-        val lm = rvChannels.layoutManager as? LinearLayoutManager
-        val firstVisible = lm?.findFirstVisibleItemPosition() ?: 0
-        val lastVisible = lm?.findLastVisibleItemPosition() ?: 0
-
-        if (targetPos < firstVisible || targetPos > lastVisible) {
-            if (repeatCount > 2) {
-                lm?.scrollToPositionWithOffset(targetPos, 0)
-            } else {
-                rvChannels.scrollToPosition(targetPos)
-            }
-        }
-
-        rvChannels.post {
-            if (!isFinishing && !isDestroyed && leftDrawer.visibility == View.VISIBLE) {
-                val holderView = rvChannels.findViewHolderForAdapterPosition(targetPos)?.itemView
-                if (holderView != null) {
-                    if (!holderView.hasFocus()) holderView.requestFocus()
-                } else {
-                    lm?.scrollToPositionWithOffset(targetPos, 0)
-                    rvChannels.post {
-                        rvChannels.findViewHolderForAdapterPosition(targetPos)?.itemView?.requestFocus()
-                    }
-                }
-            }
-        }
-        return true
-    }
-
-    private fun focusChannelAt(position: Int) {
-        if (displayedChannels.isEmpty()) return
-        val safePos = position.coerceIn(0, displayedChannels.lastIndex)
-        currentChannelIndex = safePos
-        focusedChannelUrl = displayedChannels[safePos].url
-        val lm = rvChannels.layoutManager as? LinearLayoutManager
-        lm?.scrollToPositionWithOffset(safePos, 0)
-        rvChannels.post {
-            if (!isFinishing && !isDestroyed && leftDrawer.visibility == View.VISIBLE) {
-                val holderView = rvChannels.findViewHolderForAdapterPosition(safePos)?.itemView
-                if (holderView != null) {
-                    holderView.requestFocus()
-                } else {
-                    rvChannels.requestFocus()
-                }
-            }
-        }
-    }
-
     private fun openChannelDrawer() {
         cancelBottomOverlayTimer()
         bottomOverlay.visibility = View.GONE
@@ -1736,21 +1638,9 @@ class MainActivity : AppCompatActivity() {
         val posInDisplayed = displayedChannels.indexOfFirst { it.url == activeChannel?.url }
         val targetPos = if (posInDisplayed >= 0) posInDisplayed else 0
         if (displayedChannels.isNotEmpty()) {
-            focusedChannelUrl = displayedChannels[targetPos].url
-            rvChannels.scrollToPosition(targetPos)
-            rvChannels.post {
-                if (!isFinishing && !isDestroyed && leftDrawer.visibility == View.VISIBLE) {
-                    val holderView = rvChannels.findViewHolderForAdapterPosition(targetPos)?.itemView
-                    if (holderView != null) {
-                        holderView.requestFocus()
-                    } else {
-                        rvChannels.requestFocus()
-                    }
-                }
-            }
-        } else {
-            rvChannels.requestFocus()
+            rvChannels.selectedPosition = targetPos
         }
+        rvChannels.requestFocus()
     }
 
     private fun handleNumberInput(digit: Int) {
@@ -1768,7 +1658,6 @@ class MainActivity : AppCompatActivity() {
                 val found = allChannels.find { it.number == targetNum }
                 if (found != null) {
                     consecutiveAutoSkips = 0
-                    focusedChannelUrl = found.url
                     playChannel(found, keepCurrentTab = false, debounceMs = 0L)
                     hideAllMenus()
                 } else {
