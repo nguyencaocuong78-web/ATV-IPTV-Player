@@ -272,10 +272,12 @@ https://live.fptplay53.net/fnxhd1/cnbchd_vhls.smil/chunklist_b5000000.m3u8#
 #EXTINF:-1 tvg-id="" group-title="International" tvg-logo="https://img-zlr1.tv360.vn/image1/2020_09_23/1600823240223/dc739d55a0f5_480_270.png", NHK World
 https://freem3u.xyz/api/live/play.m3u8?vid=106
 
-#EXTINF:-1 tvg-logo="https://i.imgur.com/Mhw1Ihk.png" tvg-country="JP" tvg-language="eng" group-title="International",NHK WORLD-JAPAN#
-#https://masterpl.hls.nhkworld.jp/hls/w/live/smarttv.m3u8#
+#EXTINF:-1 tvg-logo="https://i.imgur.com/Mhw1Ihk.png" tvg-country="JP" tvg-language="eng" group-title="International",NHK WORLD-JAPAN
+https://masterpl.hls.nhkworld.jp/hls/w/live/smarttv.m3u8
+#EXTINF:-1 tvg-id="" group-title="International" tvg-logo="https://img-zlr1.tv360.vn/image1/2020_09_23/1600823240223/dc739d55a0f5_480_270.png", NHK World
+https://freem3u.xyz/api/live/play.m3u8?vid=106
 
-#EXTINF:-1 tvg-id="kbsworld" group-title="International" tvg-logo="https://i.postimg.cc/PJHJQWjj/KBS-World-(2009)-svg.png", KBS World#
+##EXTINF:-1 tvg-id="kbsworld" group-title="International" tvg-logo="https://i.postimg.cc/PJHJQWjj/KBS-World-(2009)-svg.png", KBS World#
 #https://live.fptplay53.net/epzhd2/kbs_vhls.smil/chunklist_b5000000.m3u8#
 
 #EXTINF:-1 tvg-id="cna" group-title="International" tvg-logo="https://freem3u.xyz/static/images/global/cna.png", Channel News Asia#
@@ -377,6 +379,13 @@ https://s2129134.cdn.mytvnet.vn/pkg20/live_dzones/bloomberg.smil/manifest.mpd
 #KODIPROP:inputstream.adaptive.license_key=09ddfe3d63863cafaeb79d0546b098ab:3de0f38dcf014827dfd5bec38743c6a2
 https://s2129134.cdn.mytvnet.vn/pkg20/live_dzones/hbo.smil/manifest.mpd
 
+#EXTINF:-1 tvg-id="discoveryhd" group-title="International" tvg-logo="https://img-zlr1.tv360.vn/image1/2021/09/30/17/1632999438220/cb5b2ef01b69_480_270.png" catchup="append" catchup-days="2" catchup-source="https://tshift.fptplay.net/dvr/discovrery_1000.stream/chunks_dvr_range-${start}-${offset}.m3u8", Discovery
+#EXTVLCOPT:http-user-agent=Dalvik/2.1.0
+#KODIPROP:inputstream.adaptive.manifest_type=mpd
+#KODIPROP:inputstream.adaptive.license_type=clearkey
+#KODIPROP:inputstream.adaptive.license_key={"keys":[{"kty":"oct","k":"vqWgcVfgxNF7Eas5lRf5Ug","kid":"60Fg6lU6Mh2JlVPk55b+wg"}],"type":"temporary"}
+https://s7770.cdn.mytvnet.vn/pkg20/live_dzones/dsc.smil/manifest.mpd
+
 #EXTINF:-1 group-title="🇻🇳| VN" tvg-logo="https://i.imgur.com/nfkmvAY.png",VTV1
 https://livesct.vtvprime.vn/Live_DASHDRM1/VTV1_HD/manifest.mpd
 
@@ -410,6 +419,7 @@ https://livevlisctcdnw.seenow.vn/livesnv2/VTV5_HD/manifest.mpd
 
 #EXTINF:-1 tvg-id="VTV6" group-title="🇻🇳| VN" tvg-logo="https://dvtshophcm.com/iptv/logo/vtv6.png",VTV6
 https://vtvgolivepre-vtv02.vtvdigital.vn/hls/vtv/live/vtv6__vtv720p-h264/index.m3u8
+#EXTINF:-1 tvg-id="VTV6" group-title="🇻🇳| VN" tvg-logo="https://dvtshophcm.com/iptv/logo/vtv6.png",VTV6
 #EXTVLCOPT:http-user-agent=Dalvik/2.1.0
 #KODIPROP:inputstream.adaptive.manifest_type=mpd
 #KODIPROP:inputstream.adaptive.license_type=clearkey
@@ -419,6 +429,7 @@ https://livebytatm.vtvprime.vn/live/data8/VTV6/Live_DASHDRM/VTV6.mpd
 #EXTINF:-1 tvg-id="VTV7" group-title="🇻🇳| VN" tvg-logo="https://dvtshophcm.com/iptv/logo/vtv7.png",VTV7
 https://vtvgolive-sctvdrm.vtvdigital.vn/manifest/vtv7/master.m3u8
 #EXTVLCOPT:http-user-agent=Dalvik/2.1.0
+#EXTINF:-1 tvg-id="VTV7" group-title="🇻🇳| VN" tvg-logo="https://dvtshophcm.com/iptv/logo/vtv7.png",VTV7
 #KODIPROP:inputstream.adaptive.manifest_type=mpd
 #KODIPROP:inputstream.adaptive.license_type=clearkey
 #KODIPROP:inputstream.adaptive.license_key=d8099c6c4ebc4ab88ce6f694f912e26d:ec57977de110995b8fc5d42e4ffdbcc9
@@ -474,7 +485,7 @@ https://live.mediatech.vn/live/285aaa79b4b265a457d81bb72bc32e2c114/playlist.m3u8
 #EXTINF:-1 group-title="🇻🇳| VN" tvg-logo="https://i.postimg.cc/0j90HbNC/QNg-TV2.png",Quảng Ngãi 2
 https://ott3.nethubtv.vn/live/bentretv/chunklist_2.m3u8
 
-#EXTINF:-1 group-title="Địa Phương"tvg-logo="https://i.imgur.com/FTyvVYO.png",Quảng Ngãi
+#EXTINF:-1 group-title="🇻🇳| VN" tvg-logo="https://i.imgur.com/FTyvVYO.png",Quảng Ngãi 1
 https://live.mediatech.vn/live/285aaa79b4b265a457d81bb72bc32e2c114/playlist.m3u8
 
 #EXTINF:-1 group-title="🇻🇳| VN" tvg-logo="https://i.imgur.com/Je3K25E.png",Hà Nội 1
