@@ -33,18 +33,22 @@ import androidx.core.content.FileProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.Tracks
 import androidx.media3.common.VideoSize
-import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.datasource.okhttp.OkHttpDataSource
+import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.dash.DashMediaSource
 import androidx.media3.exoplayer.drm.DefaultDrmSessionManager
-import androidx.media3.exoplayer.drm.DrmSessionManagerProvider
-import androidx.media3.exoplayer.drm.ExoMediaDrm
 import androidx.media3.exoplayer.drm.FrameworkMediaDrm
-import androidx.media3.exoplayer.drm.MediaDrmCallback
+import androidx.media3.exoplayer.drm.LocalMediaDrmCallback
+import androidx.media3.exoplayer.hls.HlsMediaSource
+import androidx.media3.exoplayer.smoothstreaming.SsMediaSource
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.ui.PlayerView
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -62,8 +66,8 @@ import org.json.JSONObject
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
+import java.util.LinkedHashMap
 import java.util.Locale
-import java.util.UUID
 import java.util.concurrent.TimeUnit
 import kotlin.math.abs
 
@@ -122,6 +126,7 @@ class MainActivity : AppCompatActivity() {
         val month = java.util.Calendar.getInstance().get(java.util.Calendar.MONTH)
         return month == java.util.Calendar.DECEMBER
     }
+
     private fun themeFocusFillColor(): Int =
         if (isHolidayThemeEnabled) Color.parseColor("#C62828") else Color.parseColor("#1E88E5")
 
@@ -839,9 +844,22 @@ class MainActivity : AppCompatActivity() {
         overlayHandler.removeCallbacks(hideBottomOverlayRunnable)
     }
 
+    private fun createLiveLoadControl(): DefaultLoadControl =
+        DefaultLoadControl.Builder()
+            .setBufferDurationsMs(
+                3_000,
+                15_000,
+                1_500,
+                3_000
+            )
+            .setPrioritizeTimeOverSizeThresholds(true)
+            .build()
+
     private fun initPlayer() {
         if (player != null) return
-        val newPlayer = ExoPlayer.Builder(this).build()
+        val newPlayer = ExoPlayer.Builder(this)
+            .setLoadControl(createLiveLoadControl())
+            .build()
         player = newPlayer
         playerView.player = newPlayer
 
@@ -967,8 +985,21 @@ class MainActivity : AppCompatActivity() {
         )
     }
 
-    private fun buildClearKeyJson(licenseKey: String): ByteArray? {
-        val parts = licenseKey.split(":")
+    private fun resolveClearKeyJsonBytes(licenseKey: String): ByteArray? {
+        val trimmed = licenseKey.trim()
+        if (trimmed.isEmpty()) return null
+
+        if (trimmed.startsWith("{")) {
+            return try {
+                val json = JSONObject(trimmed)
+                val keys = json.optJSONArray("keys")
+                if (keys != null && keys.length() > 0) trimmed.toByteArray(Charsets.UTF_8) else null
+            } catch (_: Exception) {
+                null
+            }
+        }
+
+        val parts = trimmed.split(":")
         if (parts.size != 2) return null
         val kidHex = parts[0].trim()
         val keyHex = parts[1].trim()
@@ -983,72 +1014,94 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun buildMediaSourceForChannel(channel: Channel) = run {
-        val headers = mutableMapOf<String, String>()
-        if (channel.referrer.isNotBlank()) {
-            headers["Referer"] = channel.referrer
+    private fun buildMediaSourceForChannel(channel: Channel): MediaSource {
+        val mergedHeaders = LinkedHashMap<String, String>().apply {
+            putAll(channel.headers)
+            if (channel.referrer.isNotBlank() && containsKey("Referer").not()) {
+                put("Referer", channel.referrer.trim())
+            }
+            if (channel.userAgent.isNotBlank()) {
+                put("User-Agent", channel.userAgent.trim())
+            }
+            putIfAbsent(
+                "User-Agent",
+                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+            )
         }
 
-        val httpFactory = DefaultHttpDataSource.Factory()
-            .setUserAgent(
-                channel.userAgent.ifBlank {
-                    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-                }
-            )
-            .setConnectTimeoutMs(15_000)
-            .setReadTimeoutMs(20_000)
-            .setAllowCrossProtocolRedirects(true)
-            .apply {
-                if (headers.isNotEmpty()) {
-                    setDefaultRequestProperties(headers)
-                }
-            }
+        val okHttpFactory = OkHttpDataSource.Factory(httpClient)
+            .setDefaultRequestProperties(mergedHeaders)
 
-        val mediaSourceFactory = DefaultMediaSourceFactory(httpFactory)
-        val keyJsonBytes = if (
-            channel.licenseType.equals("clearkey", ignoreCase = true) &&
-            channel.licenseKey.isNotBlank()
-        ) {
-            buildClearKeyJson(channel.licenseKey)
+        val licenseType = channel.licenseType.trim().lowercase()
+        val licenseKey = channel.licenseKey.trim()
+
+        val clearKeyBytes = if (licenseType.contains("clearkey")) {
+            resolveClearKeyJsonBytes(licenseKey)
         } else {
             null
         }
 
-        if (keyJsonBytes != null) {
-            val callback = object : MediaDrmCallback {
-                override fun executeProvisionRequest(
-                    uuid: UUID,
-                    request: ExoMediaDrm.ProvisionRequest
-                ): ByteArray = ByteArray(0)
+        val isWidevine = licenseType.contains("widevine") &&
+            (licenseKey.startsWith("http://", true) || licenseKey.startsWith("https://", true))
 
-                override fun executeKeyRequest(
-                    uuid: UUID,
-                    request: ExoMediaDrm.KeyRequest
-                ): ByteArray = keyJsonBytes
-            }
-            val drmSessionManager = DefaultDrmSessionManager.Builder()
-                .setUuidAndExoMediaDrmProvider(
-                    C.CLEARKEY_UUID,
-                    FrameworkMediaDrm.DEFAULT_PROVIDER
-                )
-                .build(callback)
-            mediaSourceFactory.setDrmSessionManagerProvider(DrmSessionManagerProvider { drmSessionManager })
+        val drmSessionManager = if (clearKeyBytes != null) {
+            DefaultDrmSessionManager.Builder()
+                .setUuidAndExoMediaDrmProvider(C.CLEARKEY_UUID, FrameworkMediaDrm.DEFAULT_PROVIDER)
+                .setMultiSession(false)
+                .build(LocalMediaDrmCallback(clearKeyBytes))
+        } else {
+            null
+        }
+
+        val manifestHint = channel.manifestType.trim().lowercase()
+        val urlLower = channel.url.lowercase()
+
+        val (mimeType, streamKind) = when {
+            manifestHint == "mpd" || urlLower.contains(".mpd") ->
+                MimeTypes.APPLICATION_MPD to "DASH"
+            manifestHint == "hls" || manifestHint == "m3u8" || urlLower.contains(".m3u8") ->
+                MimeTypes.APPLICATION_M3U8 to "HLS"
+            manifestHint == "ism" || urlLower.contains(".ism") || urlLower.contains("manifest") ->
+                MimeTypes.APPLICATION_SS to "SS"
+            else -> null to "AUTO"
         }
 
         val mediaItem = MediaItem.Builder()
-            .setUri(channel.url)
+            .setUri(channel.url.trim())
             .apply {
-                if (keyJsonBytes != null) {
+                if (mimeType != null) setMimeType(mimeType)
+                if (clearKeyBytes != null) {
                     setDrmConfiguration(
-                        MediaItem.DrmConfiguration.Builder(C.CLEARKEY_UUID)
-                            .setLicenseUri("https://clearkey.local/license")
+                        MediaItem.DrmConfiguration.Builder(C.CLEARKEY_UUID).build()
+                    )
+                } else if (isWidevine) {
+                    setDrmConfiguration(
+                        MediaItem.DrmConfiguration.Builder(C.WIDEVINE_UUID)
+                            .setLicenseUri(licenseKey)
+                            .setLicenseRequestHeaders(mergedHeaders)
                             .build()
                     )
                 }
             }
             .build()
 
-        mediaSourceFactory.createMediaSource(mediaItem)
+        return when (streamKind) {
+            "DASH" -> DashMediaSource.Factory(okHttpFactory).apply {
+                if (drmSessionManager != null) setDrmSessionManagerProvider { drmSessionManager }
+            }.createMediaSource(mediaItem)
+
+            "HLS" -> HlsMediaSource.Factory(okHttpFactory).apply {
+                if (drmSessionManager != null) setDrmSessionManagerProvider { drmSessionManager }
+            }.createMediaSource(mediaItem)
+
+            "SS" -> SsMediaSource.Factory(okHttpFactory).apply {
+                if (drmSessionManager != null) setDrmSessionManagerProvider { drmSessionManager }
+            }.createMediaSource(mediaItem)
+
+            else -> DefaultMediaSourceFactory(okHttpFactory).apply {
+                if (drmSessionManager != null) setDrmSessionManagerProvider { drmSessionManager }
+            }.createMediaSource(mediaItem)
+        }
     }
 
     private fun refreshStreamQualityLabel() {
@@ -1715,7 +1768,7 @@ class MainActivity : AppCompatActivity() {
             .setTitle(getString(R.string.menu_options))
             .setView(layout)
             .create()
-            
+
         btnHolidayTheme.setOnClickListener {
             val nextState = !isHolidayThemeEnabled
             getSharedPreferences("atv_prefs", Context.MODE_PRIVATE)
@@ -1726,7 +1779,7 @@ class MainActivity : AppCompatActivity() {
             dialog.dismiss()
             recreate()
         }
-        
+
         btnLoadCustomM3u.setOnClickListener {
             val enteredUrl = etCustomM3u.text.toString().trim()
             if (enteredUrl.isEmpty()) {
