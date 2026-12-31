@@ -368,3 +368,8 @@
 - Last build: 2026-12-31 22:12:24 (efa0687)
 - Last build: 2026-12-31 22:23:22 (8c3f7f6)
 - Last build: 2026-12-31 22:38:33 (cb4448c)
+
+### Build `14d1dc2` — 2026-12-31 22:58:46 (GMT+7)
+- **Version:** v1.7
+- **Commit:** Update MainActivity.kt 
+- **File thay đổi:** `app/src/main/java/com/example/atvplayer/MainActivity.kt`
