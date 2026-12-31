@@ -741,6 +741,9 @@ class MainActivity : AppCompatActivity() {
         rvChannels.isFocusable = false
         rvChannels.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
         rvChannels.itemAnimator = null
+        rvChannels.setOnFocusChangeListener { _, _ -> }
+        rvChannels.nextFocusUpId = rvChannels.id
+        rvChannels.nextFocusDownId = rvChannels.id
 
         val parentOfGroup = groupContainer.parent
         if (parentOfGroup is LinearLayout && groupContainer.parent !is HorizontalScrollView) {
@@ -1516,59 +1519,71 @@ class MainActivity : AppCompatActivity() {
                 return true
             }
 
-            if (leftDrawer.visibility == View.VISIBLE) {
-                val focused = currentFocus
-                val focusInTabs = focused is Button && focused.parent === groupContainer
+           if (leftDrawer.visibility == View.VISIBLE) {
+    val focused = currentFocus
+    val focusInTabs = focused is Button && focused.parent === groupContainer
 
-                if (focusInTabs) {
-                    if (event.repeatCount > 3) return super.dispatchKeyEvent(event)
-                    val focusedIdx = (focused.tag as? Int) ?: currentTabIndex
-                    when (keyCode) {
-                        KeyEvent.KEYCODE_DPAD_LEFT -> {
-                            selectTabByIndex(focusedIdx - 1, requestFocusOnTab = true, debounceMs = 120L)
-                            return true
-                        }
-                        KeyEvent.KEYCODE_DPAD_RIGHT -> {
-                            selectTabByIndex(focusedIdx + 1, requestFocusOnTab = true, debounceMs = 120L)
-                            return true
-                        }
-                        KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> {
-                            selectTabByIndex(focusedIdx, requestFocusOnTab = true, debounceMs = 0L)
-                            return true
-                        }
-                        KeyEvent.KEYCODE_DPAD_DOWN -> {
-                            if (displayedChannels.isNotEmpty()) {
-                                rvChannels.scrollToPosition(0)
-                                rvChannels.post {
-                                    if (!isFinishing && !isDestroyed && leftDrawer.visibility == View.VISIBLE) {
-                                        rvChannels.findViewHolderForAdapterPosition(0)?.itemView?.requestFocus()
-                                            ?: rvChannels.requestFocus()
-                                    }
-                                }
-                            }
-                            return true
-                        }
-                        KeyEvent.KEYCODE_BACK -> {
-                            hideAllMenus()
-                            return true
-                        }
-                    }
-                    return true
-                } else {
-                    if (event.repeatCount > 3) return super.dispatchKeyEvent(event)
-                    when (keyCode) {
-                        KeyEvent.KEYCODE_DPAD_LEFT,
-                        KeyEvent.KEYCODE_DPAD_RIGHT -> {
-                            focusCurrentTab()
-                            return true
-                        }
-                        KeyEvent.KEYCODE_BACK -> {
-                            hideAllMenus()
-                            return true
+    if (focusInTabs) {
+        val focusedIdx = (focused.tag as? Int) ?: currentTabIndex
+        when (keyCode) {
+            KeyEvent.KEYCODE_DPAD_LEFT -> {
+                if (event.repeatCount > 3) return true
+                selectTabByIndex(focusedIdx - 1, requestFocusOnTab = true, debounceMs = 120L)
+                return true
+            }
+            KeyEvent.KEYCODE_DPAD_RIGHT -> {
+                if (event.repeatCount > 3) return true
+                selectTabByIndex(focusedIdx + 1, requestFocusOnTab = true, debounceMs = 120L)
+                return true
+            }
+            KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> {
+                selectTabByIndex(focusedIdx, requestFocusOnTab = true, debounceMs = 0L)
+                return true
+            }
+            KeyEvent.KEYCODE_DPAD_DOWN -> {
+                if (displayedChannels.isNotEmpty()) {
+                    rvChannels.scrollToPosition(0)
+                    rvChannels.post {
+                        if (!isFinishing && !isDestroyed && leftDrawer.visibility == View.VISIBLE) {
+                            rvChannels.findViewHolderForAdapterPosition(0)?.itemView?.requestFocus()
+                                ?: rvChannels.requestFocus()
                         }
                     }
                 }
+                return true
             }
+            KeyEvent.KEYCODE_BACK -> {
+                hideAllMenus()
+                return true
+            }
+        }
+        return true
+    } else {
+        when (keyCode) {
+            KeyEvent.KEYCODE_DPAD_LEFT -> {
+                if (event.repeatCount == 0) focusCurrentTab()
+                return true
+            }
+            KeyEvent.KEYCODE_DPAD_RIGHT -> {
+                return true
+            }
+            KeyEvent.KEYCODE_DPAD_DOWN -> {
+                val current = currentFocus
+                if (current != null && isDescendantOf(current, rvChannels)) {
+                    val next = current.focusSearch(View.FOCUS_DOWN)
+                    if (next != null && isDescendantOf(next, rvChannels)) {
+                        next.requestFocus()
+                    }
+                    return true
+                }
+            }
+            KeyEvent.KEYCODE_BACK -> {
+                hideAllMenus()
+                return true
+            }
+        }
+    }
+}
 
             if (leftDrawer.visibility == View.GONE && bottomOverlay.visibility == View.GONE) {
                 if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER ||
@@ -1597,6 +1612,19 @@ class MainActivity : AppCompatActivity() {
         }
         return super.dispatchKeyEvent(event)
     }
+    return super.dispatchKeyEvent(event)
+    }
+
+    private fun isDescendantOf(view: View, parent: ViewGroup): Boolean {
+        var cur: View? = view
+        while (cur != null) {
+            if (cur === parent) return true
+            cur = cur.parent as? View
+        }
+        return false
+    }
+
+    private fun openChannelDrawer() {
 
     private fun openChannelDrawer() {
         cancelBottomOverlayTimer()
