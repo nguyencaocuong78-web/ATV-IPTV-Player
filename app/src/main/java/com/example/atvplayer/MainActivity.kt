@@ -204,6 +204,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         applySavedLocale()
+        isHolidayThemeEnabled = resolveHolidayThemeDefault()
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
@@ -762,7 +763,7 @@ class MainActivity : AppCompatActivity() {
 
         rvChannels.layoutManager = LinearLayoutManager(this)
         rvChannels.setItemViewCacheSize(20)
-        adapter = ChannelAdapter(emptyList(), isChineseLang) { channel ->
+        adapter = ChannelAdapter(isChineseLang) { channel ->
             consecutiveAutoSkips = 0
             playChannel(channel, keepCurrentTab = true, debounceMs = 0L)
             hideAllMenus()
@@ -1331,10 +1332,12 @@ class MainActivity : AppCompatActivity() {
                     "FAV" -> allChannels.filter { favoriteUrls.contains(it.url) }
                     else -> allChannels.filter { it.group.trim() == selectedKey }
                 }
-                adapter.updateData(displayedChannels, activeChannel?.url, currentSignalBars, isChineseLang)
-                if (displayedChannels.isNotEmpty()) {
-                    rvChannels.scrollToPosition(0)
-                }
+                val shouldScrollTop = requestFocusOnTab
+                adapter.updateData(displayedChannels, activeChannel?.url, currentSignalBars, isChineseLang) {
+                    if (shouldScrollTop && displayedChannels.isNotEmpty()) {
+                        rvChannels.scrollToPosition(0)
+                        }
+                    }
             }
             pendingTabApplyRunnable = applyListRunnable
 
@@ -1451,7 +1454,7 @@ class MainActivity : AppCompatActivity() {
 
             updateBottomChannelInfo(channel)
             adapter.updateActiveUrl(activeChannel?.url, currentSignalBars)
-
+            retryCount = 0
             pendingPlayRunnable?.let { playHandler.removeCallbacks(it) }
             val startPlayback = Runnable {
                 executePlayChannel(channel, isRetry = false)
