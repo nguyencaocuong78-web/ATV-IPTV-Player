@@ -742,8 +742,6 @@ class MainActivity : AppCompatActivity() {
         rvChannels.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
         rvChannels.itemAnimator = null
         rvChannels.setOnFocusChangeListener { _, _ -> }
-        rvChannels.nextFocusUpId = rvChannels.id
-        rvChannels.nextFocusDownId = rvChannels.id
 
         val parentOfGroup = groupContainer.parent
         if (parentOfGroup is LinearLayout && groupContainer.parent !is HorizontalScrollView) {
@@ -1568,13 +1566,23 @@ class MainActivity : AppCompatActivity() {
                         }
                         KeyEvent.KEYCODE_DPAD_DOWN -> {
                             val current = currentFocus
-                            if (current != null && isDescendantOf(current, rvChannels)) {
-                                val next = current.focusSearch(View.FOCUS_DOWN)
-                                if (next != null && isDescendantOf(next, rvChannels)) {
-                                    next.requestFocus()
+                            if (current == null || !isDescendantOf(current, rvChannels)) {
+                                val anchorPos = currentChannelIndex.coerceIn(
+                                    0,
+                                    (displayedChannels.size - 1).coerceAtLeast(0)
+                                )
+                                rvChannels.findViewHolderForAdapterPosition(anchorPos)?.itemView?.requestFocus()
+                                    ?: rvChannels.requestFocus()
+                                return true
+                            }
+                            if (!rvChannels.canScrollVertically(1)) {
+                                val lastPos = displayedChannels.lastIndex
+                                if (lastPos >= 0) {
+                                    rvChannels.findViewHolderForAdapterPosition(lastPos)?.itemView?.requestFocus()
                                 }
                                 return true
                             }
+                            return super.dispatchKeyEvent(event)
                         }
                         KeyEvent.KEYCODE_BACK -> {
                             hideAllMenus()
