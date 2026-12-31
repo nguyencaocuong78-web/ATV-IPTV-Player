@@ -1384,43 +1384,7 @@ class MainActivity : AppCompatActivity() {
         }, 1500)
     }
 
-    private fun showAudioSubtitleDialog() {
-        val p = playbackController.player() ?: return
-        val tracks = p.currentTracks
-        val options = mutableListOf<Pair<String, () -> Unit>>()
-
-        options.add("Subtitles: OFF" to {
-            subtitleEnabled = false
-            playbackController.setSubtitleEnabled(false)
-        })
-
-        for (group in tracks.groups) {
-            val type = group.type
-            if (type != C.TRACK_TYPE_AUDIO && type != C.TRACK_TYPE_TEXT) continue
-            val prefix = if (type == C.TRACK_TYPE_AUDIO) "Audio" else "Sub"
-            for (i in 0 until group.length) {
-                val fmt = group.getTrackFormat(i)
-                val lang = fmt.language ?: "und"
-                val label = fmt.label?.takeIf { it.isNotBlank() } ?: lang
-                val marker = if (group.isTrackSelected(i)) " [✓]" else ""
-                options.add("$prefix: $label$marker" to {
-                    if (type == C.TRACK_TYPE_TEXT) subtitleEnabled = true
-                    playbackController.selectTrack(type, group, i)
-                })
-            }
-        }
-
-        val labels = options.map { it.first }.toTypedArray()
-        AlertDialog.Builder(this)
-            .setTitle(getString(R.string.menu_subtitle))
-            .setItems(labels) { _, which ->
-                options.getOrNull(which)?.second?.invoke()
-                resetBottomOverlayTimer()
-            }
-            .show()
-    }
-
-    private fun toggleCurrentFavorite() {
+   private fun toggleCurrentFavorite() {
         val current = activeChannel ?: return
         if (favoriteUrls.contains(current.url)) {
             favoriteUrls.remove(current.url)
