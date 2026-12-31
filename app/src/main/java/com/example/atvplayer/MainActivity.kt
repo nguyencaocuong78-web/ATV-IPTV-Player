@@ -118,6 +118,9 @@ class MainActivity : AppCompatActivity() {
     private var resumeChannelOnStart: Channel? = null
     private var isHolidayThemeEnabled = true
 
+    private var isFastScrolling = false
+    private var pendingSignalBars: Int? = null
+
     private fun resolveHolidayThemeDefault(): Boolean {
         val prefs = getSharedPreferences("atv_prefs", Context.MODE_PRIVATE)
         if (prefs.contains("holiday_theme_enabled")) {
@@ -701,6 +704,15 @@ class MainActivity : AppCompatActivity() {
             .apply()
     }
 
+    private fun applySignalBarsSafely(bars: Int) {
+        if (isFastScrolling) {
+            pendingSignalBars = bars
+            return
+        }
+        pendingSignalBars = null
+        adapter.updateSignalBars(bars)
+    }
+
     private fun initViews() {
         playerView = findViewById(R.id.playerView)
         playerView.useController = false
@@ -725,7 +737,7 @@ class MainActivity : AppCompatActivity() {
             val density = resources.displayMetrics.density
             width = (380 * density).toInt()
         }
-        rvChannels.isFocusable = true
+        rvChannels.isFocusable = false
         rvChannels.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
         rvChannels.itemAnimator = null
 
@@ -756,6 +768,18 @@ class MainActivity : AppCompatActivity() {
             hideAllMenus()
         }
         rvChannels.adapter = adapter
+
+        rvChannels.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+            override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
+                isFastScrolling = newState != RecyclerView.SCROLL_STATE_IDLE
+                if (!isFastScrolling) {
+                    pendingSignalBars?.let { bars ->
+                        pendingSignalBars = null
+                        adapter.updateSignalBars(bars)
+                    }
+                }
+            }
+        })
 
         styleBottomActionButtons()
 
@@ -888,7 +912,7 @@ class MainActivity : AppCompatActivity() {
                     loaderOverlay.visibility = View.VISIBLE
                 }
                 refreshStreamQualityLabel()
-                adapter.updateSignalBars(currentSignalBars)
+                applySignalBarsSafely(currentSignalBars)
             }
 
             override fun onVideoSizeChanged(videoSize: VideoSize) {
@@ -918,7 +942,7 @@ class MainActivity : AppCompatActivity() {
                     }
                 }
                 refreshStreamQualityLabel()
-                adapter.updateSignalBars(currentSignalBars)
+                applySignalBarsSafely(currentSignalBars)
             }
         })
     }
@@ -1493,6 +1517,7 @@ class MainActivity : AppCompatActivity() {
                 val focusInTabs = focused is Button && focused.parent === groupContainer
 
                 if (focusInTabs) {
+                    if (event.repeatCount > 3) return super.dispatchKeyEvent(event)
                     val focusedIdx = (focused.tag as? Int) ?: currentTabIndex
                     when (keyCode) {
                         KeyEvent.KEYCODE_DPAD_LEFT -> {
@@ -1526,6 +1551,7 @@ class MainActivity : AppCompatActivity() {
                     }
                     return true
                 } else {
+                    if (event.repeatCount > 3) return super.dispatchKeyEvent(event)
                     when (keyCode) {
                         KeyEvent.KEYCODE_DPAD_LEFT,
                         KeyEvent.KEYCODE_DPAD_RIGHT -> {
