@@ -22,8 +22,17 @@ class ChannelAdapter(
         private const val PAYLOAD_PLAY_STATE = "payload_play_state"
     }
 
+    init {
+        setHasStableIds(true)
+    }
+
     private var playingUrl: String? = null
     private var signalBars: Int = 3
+
+    override fun getItemId(position: Int): Long {
+        val ch = items[position]
+        return (position.toLong() shl 32) xor (ch.url.hashCode().toLong() and 0xFFFFFFFFL)
+    }
 
     fun updateData(
         newItems: List<Channel>,
@@ -45,7 +54,6 @@ class ChannelAdapter(
         signalBars = bars
 
         if (items.isEmpty()) return
-
         if (oldUrl == activeUrl && oldBars == bars) return
 
         items.forEachIndexed { index, channel ->
@@ -82,7 +90,12 @@ class ChannelAdapter(
         bindLogo(holder, channel)
         bindPlayState(holder, channel)
 
-        holder.itemView.setOnClickListener { onItemClick(channel) }
+        holder.itemView.setOnClickListener {
+            val pos = holder.bindingAdapterPosition
+            if (pos != RecyclerView.NO_POSITION) {
+                onItemClick(items[pos])
+            }
+        }
     }
 
     override fun onBindViewHolder(
@@ -92,7 +105,6 @@ class ChannelAdapter(
     ) {
         if (payloads.contains(PAYLOAD_PLAY_STATE)) {
             bindPlayState(holder, items[position])
-            holder.itemView.setOnClickListener { onItemClick(items[position]) }
             return
         }
         super.onBindViewHolder(holder, position, payloads)
