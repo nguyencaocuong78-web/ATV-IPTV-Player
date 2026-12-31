@@ -374,3 +374,4 @@
 - **Commit:** Update MainActivity.kt 
 - **File thay đổi:** `app/src/main/java/com/example/atvplayer/MainActivity.kt`
 - Last build: 2026-12-31 23:15:30 (68dcd28)
+- Last build: 2026-12-31 23:37:02 (5d997be)
