@@ -10,5 +10,8 @@ data class Channel(
     val userAgent: String = "",
     val referrer: String = "",
     val licenseType: String = "",
-    val licenseKey: String = ""
+    val licenseKey: String = "",
+    val manifestType: String = "",
+    val catchupSource: String = "",
+    val headers: Map<String, String> = emptyMap()
 )
