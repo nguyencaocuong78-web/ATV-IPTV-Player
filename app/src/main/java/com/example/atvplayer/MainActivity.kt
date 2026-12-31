@@ -20,6 +20,7 @@ import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowManager
 import android.widget.*
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
@@ -240,6 +241,7 @@ class MainActivity : AppCompatActivity() {
         applySavedLocale()
         isHolidayThemeEnabled = resolveHolidayThemeDefault()
         super.onCreate(savedInstanceState)
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         setContentView(R.layout.activity_main)
 
         pendingLaunchChannelUrl = extractChannelUrlFromIntent(intent)
